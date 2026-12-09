@@ -27,11 +27,20 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
 .grow{flex:1;min-width:200px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.opts button{text-align:left;padding:12px;font-size:17px}
-.opts button.sel{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.opts button{text-align:left;padding:12px;font-size:17px;background:#fff;color:#111;border:1px solid #bbb}
+.opts button:disabled{opacity:1}
+.opts button.sel{border:2px solid var(--acc)}
 .opts button.ok{background:#15803d;border-color:#15803d;color:#fff;font-weight:800}
-.opts button.mine{border:2px solid var(--acc)}
+.opts button.bad{background:#b91c1c;border-color:#b91c1c;color:#fff;font-weight:800}
 .opts button.no{opacity:.6}
+.qopt{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.qopt.ok{color:var(--ok);font-weight:700}
+.who{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.trophy{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.trophy .ic{font-size:22px;flex:none;width:34px;text-align:center}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:16px}
+.mod .stack{display:grid;gap:16px;min-width:0}
+#regSum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}
 .icons button{font-size:22px;padding:6px}
 .icons button.sel{border:2px solid var(--acc)}
@@ -47,7 +56,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .cols>*{min-width:0}
-@media (max-width:820px){.wrap{grid-template-columns:1fr}aside{position:static}}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}aside{position:static}.mod{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -60,16 +69,19 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
 <div id="status" class="notice">Verbinde …</div>
 
 <details id="register" open hidden>
-  <summary>Anmeldung (Name und Icon)</summary>
-  <div class="cols" style="margin-top:12px">
-    <div><label>Name-Art</label>
-      <select id="rType"><option value="gamertag">Gamertag</option><option value="echtname">Echtname</option></select></div>
-    <div><label>Name</label><input id="rName" maxlength="24"></div>
+  <summary id="regSum">Anmeldung (Name und Icon)</summary>
+  <div style="margin-top:12px">
+    <label>Echtname (Pflicht, wird für die Auswertung gebraucht)</label>
+    <input id="rReal" maxlength="40">
+    <label>Gamertag (Pflicht, wenn er angezeigt werden soll)</label>
+    <input id="rGt" maxlength="24">
+    <label>Angezeigt wird</label>
+    <select id="rType"><option value="gamertag">Gamertag</option><option value="echtname">Echtname</option></select>
+    <label>Icon (eines der Icons wählen oder eigenes Bild hochladen)</label>
+    <div id="iconGrid" class="icons"></div>
+    <input type="file" id="rFile" accept="image/*">
+    <p><button class="primary" id="rSave">Speichern</button> <span id="rMsg" class="err"></span></p>
   </div>
-  <label>Icon (eines der Icons wählen oder eigenes Bild hochladen)</label>
-  <div id="iconGrid" class="icons"></div>
-  <input type="file" id="rFile" accept="image/*">
-  <p><button class="primary" id="rSave">Speichern</button> <span id="rMsg" class="err"></span></p>
 </details>
 
 <section id="play" hidden></section>
@@ -117,9 +129,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
 
   <div id="paneM" hidden>
     <div class="card">
-      <p>Phase: <b id="mPhase">–</b></p>
-      <p id="mNext" class="muted"></p>
-      <p id="mStats" class="muted"></p>
+      <div class="row" style="border:0;justify-content:space-between">
+        <span>Phase: <b id="mPhase">–</b></span>
+        <span id="mPlayers" class="muted"></span>
+      </div>
       <div class="row">
         <button class="primary" id="bRelease">Nächste Frage freigeben</button>
         <button id="bReveal">Auflösen</button>
@@ -129,15 +142,31 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
       </div>
       <p class="muted">Empfehlung: nach je 10 Fragen ein Leaderboard. Es kann nach „Auflösen“ jederzeit gezeigt werden.</p>
     </div>
-    <div class="card">
+    <div class="mod">
+      <div class="stack">
+        <div class="card">
+          <div class="muted">Aktuelle Frage</div>
+          <div id="mCur"></div>
+          <p id="mStats" class="muted"></p>
+        </div>
+        <div class="card">
+          <h3>Als Nächstes</h3>
+          <div id="mNext"></div>
+        </div>
+        <div class="card">
+          <h3>Verlauf</h3>
+          <p id="mPos" class="muted"></p>
+          <div id="mHist"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Teilnehmer</h3>
+        <div id="mWhoList"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
       <label>Standard-Antwortzeit (Sekunden)</label>
       <input id="mSec" type="number" min="3" value="12">
-    </div>
-    <div class="card"><p id="mPlayers" class="muted"></p></div>
-    <div class="card">
-      <h3>Verlauf</h3>
-      <p id="mPos" class="muted"></p>
-      <div id="mHist"></div>
     </div>
   </div>
 
@@ -243,6 +272,7 @@ function wire(){
   db.ref('results').on('value',s=>{ S.results=s.val()||{}; renderAll(); },fail);
   db.ref('quiz/history').on('value',s=>{ S.history=s.val()||{}; renderAll(); });
   db.ref('quiz/meta').on('value',s=>{ S.meta=s.val()||{}; renderAll(); });
+  db.ref('trophies').on('value',s=>{ S.allTr=s.val()||{}; renderAll(); },()=>{});
 }
 function wireTrophies(){
   if(!S.uid||S.trUid===S.uid) return;
@@ -324,6 +354,7 @@ function renderBoard(box,final){
   ];
   if(!final) cards.push(el('div',{class:'card'},el('h3',{},'Runde seit letztem Leaderboard'),boardTable(round.list)));
   if(final) cats.forEach(c=>cards.push(el('div',{class:'card'},el('h3',{},'Beste: '+c),boardTable(computeBoard(-1,cKey(c)).list.filter(r=>r.correct>0),3))));
+  if(final) cards.push(el('div',{class:'card'},el('h3',{},'Meiste Trophäen'),trophyTable()));
   box.append(el('div',{class:'cols'},cards));
 }
 function avatar(icon,size=40){
@@ -360,9 +391,10 @@ function renderView(box,uid,preview){
     if(!r){ box.append(el('p',{class:'muted'},'Auflösung wird vorbereitet …')); return; }
     box.append(el('div',{class:'opts'},q.options.map((o,i)=>{
       const isMine=!!mine&&mine.c===i, isOk=i===r.correct;
-      const cls=isOk?'ok':(isMine?'mine':'no');
-      return el('button',{class:cls,disabled:true},`${LET[i]}) ${o}`,isMine?'  ← deine Antwort':null);
+      const cls=isOk?'ok':(isMine?'bad':'no');
+      return el('button',{class:cls,disabled:true},`${LET[i]}) ${o}`,isMine?el('span',{},'  ← deine Antwort'):null);
     })));
+    if(r.stat) box.append(el('p',{},`${r.stat.pct} % der Teilnehmer haben richtig geantwortet (${r.stat.ok} von ${r.stat.n}).`));
     if(!preview) box.append(el('p',{},!mine?'Du hast nicht geantwortet.':mine.c===r.correct?`Richtig! +${r.points} Punkte`:'Leider falsch.'));
   } else if(ph==='leaderboard'){ renderBoard(box,false); }
   else if(ph==='end'){ renderBoard(box,true); }
@@ -395,13 +427,27 @@ async function answer(idx){
 }
 
 /* ---------- Trophäen ---------- */
+// Trophäen eines Spielers; "schnellste Antwort" zählt nur einmal
+function trophyArr(obj){
+  const list=Object.entries(obj||{}).map(([k,t])=>({...t,k})).sort((a,b)=>(a.at||0)-(b.at||0));
+  let fast=false;
+  return list.filter(t=>{ if(t.k.startsWith('fastest')){ if(fast) return false; fast=true; } return true; });
+}
+function trophyCount(uid){ return trophyArr(S.allTr?.[uid]).length; }
 function renderTrophies(){
   const aside=$('trophies');
   if(!S.uid||!S.players[S.uid]){ aside.hidden=true; return; }
   aside.hidden=false; aside.replaceChildren();
-  const list=Object.values(S.trophies||{}).sort((a,b)=>a.at-b.at);
-  const body=list.length?list.map(t=>el('div',{class:'row'},el('span',{style:'font-size:22px'},t.icon),el('span',{class:'grow'},t.label))):[el('p',{class:'muted'},'Noch keine Trophäen.')];
+  const list=trophyArr(S.trophies);
+  const body=list.length?list.map(t=>el('div',{class:'trophy'},el('span',{class:'ic'},t.icon),el('span',{},t.label))):[el('p',{class:'muted'},'Noch keine Trophäen.')];
   aside.append(el('div',{class:'card'},el('h3',{},'Deine Trophäen'),body));
+}
+function trophyTable(){
+  const rows=Object.keys(S.players).map(uid=>({uid,n:trophyCount(uid)})).filter(r=>r.n>0).sort((a,b)=>b.n-a.n);
+  if(!rows.length) return el('p',{class:'muted'},'Noch keine Trophäen vergeben.');
+  const t=el('table',{},el('tr',{},el('th',{},'#'),el('th',{},'Spieler'),el('th',{},'Trophäen')));
+  rows.slice(0,10).forEach((r,i)=>t.append(el('tr',{},el('td',{},i+1),el('td',{},avatar(S.players[r.uid]?.icon,26),' ',pname(r.uid)),el('td',{},r.n))));
+  return t;
 }
 async function awardTrophies(){
   if(!S.uid||!S.players[S.uid]||!db) return;
@@ -410,8 +456,9 @@ async function awardTrophies(){
   const put=(key,icon,label)=>{ if(have[key]||pend[key]) return; pend[key]=true; add[key]={icon,label,at:TS}; };
   const results=Object.values(S.results).sort((a,b)=>a.order-b.order);
   const mine=S.answers[S.uid]||{};
-  // Schnellste richtige Antwort je Frage (nach der Auflösung sind alle Antworten lesbar)
-  if(['reveal','leaderboard','end'].includes(ph)){
+  // Schnellste richtige Antwort – nur einmal pro Spieler (nach der Auflösung sind alle Antworten lesbar)
+  const hasFast=trophyArr(have).some(t=>t.k.startsWith('fastest'))||!!pend.fastest;
+  if(!hasFast&&['reveal','leaderboard','end'].includes(ph)){
     for(const r of results){
       let best=null;
       for(const uid of Object.keys(S.players)){
@@ -420,7 +467,7 @@ async function awardTrophies(){
         if(dt<0||dt>r.seconds*1000+1500||a.c!==r.correct) continue;
         if(!best||dt<best.dt) best={uid,dt};
       }
-      if(best&&best.uid===S.uid) put('fastest_'+r.id,'⚡',`Schnellste Antwort: Frage ${r.order}`);
+      if(best&&best.uid===S.uid){ put('fastest','⚡','Schnellste richtige Antwort'); break; }
     }
   }
   // Richtige Antworten in Folge
@@ -467,10 +514,18 @@ function markIcons(){
 }
 function fillRegister(){
   const me=S.players[S.uid];
+  $('rReal').value=me?.realname||(me?.type==='echtname'?me.name:'')||'';
+  $('rGt').value=me?.gamertag||(me?.type==='gamertag'?me.name:'')||'';
   $('rType').value=me?.type||'gamertag';
-  $('rName').value=me?.name||'';
   S.pick=me?.icon||{emoji:ICONS[0]};
   markIcons();
+}
+// Klappbereich zeigt den gewählten Namen und das Icon
+function renderRegSum(){
+  const s=$('regSum'); s.replaceChildren();
+  const me=S.players[S.uid];
+  if(!me){ s.textContent='Anmeldung (Name und Icon)'; return; }
+  s.append(avatar(me.icon,28),el('span',{},me.name),el('small',{class:'muted'},'· zum Ändern anklicken'));
 }
 function fileToIcon(file){
   return new Promise((res,rej)=>{
@@ -495,12 +550,13 @@ async function pickFile(f){
   catch(e){ setStatus('Bild konnte nicht gelesen werden.',true); }
 }
 async function saveReg(){
-  const name=$('rName').value.trim();
+  const real=$('rReal').value.trim(), gt=$('rGt').value.trim(), type=$('rType').value;
   const msg=t=>$('rMsg').textContent=t;
-  if(!name) return msg('Bitte einen Namen eingeben.');
+  if(!real) return msg('Bitte den Echtnamen eingeben (Pflicht für die Auswertung).');
+  if(type==='gamertag'&&!gt) return msg('Wenn der Gamertag angezeigt werden soll, bitte einen Gamertag eingeben.');
   const me=S.players[S.uid];
   try{
-    await db.ref('players/'+S.uid).set({name,type:$('rType').value,icon:S.pick,joinedAt:me?.joinedAt||TS});
+    await db.ref('players/'+S.uid).set({name:type==='gamertag'?gt:real,type,realname:real,gamertag:gt||null,icon:S.pick,joinedAt:me?.joinedAt||TS});
     msg('');
     $('register').open=false;
     setStatus('');
@@ -512,18 +568,52 @@ function renderMod(){
   const ph=S.state.phase||'lobby', q=curQ();
   const nx=qsorted().find(x=>x.order>reached());
   $('mPhase').textContent={lobby:'Lobby',question:'Frage offen',reveal:'Aufgelöst',leaderboard:'Leaderboard',end:'Beendet'}[ph]||ph;
-  $('mNext').textContent=nx?`Nächste Frage: #${nx.order} – ${nx.text}`:'Keine weitere Frage.';
   if(q&&ph!=='lobby'){
     const m=Object.entries(S.answers).filter(([,a])=>a[q.id]);
     const dist=LET.map((l,i)=>`${l}: ${m.filter(([,a])=>a[q.id].c===i).length}`).join('   ');
     $('mStats').textContent=`Antworten: ${m.length} von ${Object.keys(S.players).length} · ${dist}`;
   } else $('mStats').textContent='';
+  renderCur(q,ph); renderNext(nx); renderWho(q,ph);
   $('bRelease').disabled=!nx||!['lobby','reveal'].includes(ph);
   $('bReveal').disabled=ph!=='question';
   $('bBoard').disabled=ph!=='reveal';
   $('bBoardClose').disabled=ph!=='leaderboard';
   $('bEnd').disabled=ph==='end';
   $('mPlayers').textContent=`${Object.keys(S.players).length} Teilnehmer angemeldet`;
+}
+function renderCur(q,ph){
+  const box=$('mCur'); box.replaceChildren();
+  if(!q||ph==='lobby'){ box.append(el('p',{class:'muted'},'Noch keine Frage freigegeben.')); return; }
+  const src=S.questions.find(x=>x.id===q.id);
+  const cnt=[0,1,2,3].map(i=>Object.values(S.answers).filter(a=>a[q.id]&&a[q.id].c===i).length);
+  box.append(el('div',{class:'muted'},`Frage ${q.order}${S.meta?.total?' von '+S.meta.total:''} · ${q.points} Pkt${q.category?' · '+q.category:''} · ${secOf(q)} s`),
+    el('h2',{},q.text));
+  q.options.forEach((o,i)=>box.append(el('div',{class:'qopt'+(i===src?.correct?' ok':'')},
+    el('b',{},LET[i]+')'),el('span',{class:'grow'},o),el('span',{class:'muted'},`${cnt[i]} Stimme${cnt[i]===1?'':'n'}`),
+    i===src?.correct?el('span',{},'✓ richtig'):null)));
+}
+function renderNext(nx){
+  const box=$('mNext'); box.replaceChildren();
+  if(!nx){ box.append(el('p',{class:'muted'},'Keine weitere Frage.')); return; }
+  box.append(el('div',{class:'muted'},`Frage ${nx.order}${S.meta?.total?' von '+S.meta.total:''} · ${nx.category||'ohne Kategorie'}`),el('h3',{},nx.text));
+  nx.options.forEach((o,i)=>box.append(el('div',{class:'qopt'+(i===nx.correct?' ok':'')},
+    el('b',{},LET[i]+')'),el('span',{class:'grow'},o),i===nx.correct?el('span',{},'✓ richtig'):null)));
+}
+function renderWho(q,ph){
+  const box=$('mWhoList'); box.replaceChildren();
+  if(!q||ph==='lobby'){ box.append(el('p',{class:'muted'},'Wartet auf die erste Frage.')); return; }
+  const src=S.questions.find(x=>x.id===q.id);
+  const rows=Object.entries(S.players).map(([uid,p])=>({uid,p,a:(S.answers[uid]||{})[q.id]}));
+  rows.sort((x,y)=>((x.a?0:1)-(y.a?0:1))||((x.a?.t||0)-(y.a?.t||0)));
+  box.append(el('p',{class:'muted'},`${rows.filter(r=>r.a).length} von ${rows.length} haben geantwortet`));
+  rows.forEach(({p,a})=>{
+    let status;
+    if(!a) status=el('span',{class:'muted'},'noch nicht');
+    else if(ph==='question') status=el('span',{},`${((a.t-q.releasedAt)/1000).toFixed(2)} s`);
+    else { const ok=a.c===src?.correct; status=el('span',{style:`color:${ok?'var(--ok)':'var(--bad)'};font-weight:700`},ok?'richtig':'falsch'); }
+    box.append(el('div',{class:'who'},avatar(p.icon,26),
+      el('span',{class:'grow'},p.name||'Unbekannt',el('small',{class:'muted'},p.realname?`  ${p.realname}`:'')),status));
+  });
 }
 function renderHistory(){
   const box=$('mHist'); box.replaceChildren();
@@ -550,8 +640,11 @@ async function doReveal(){
   const q=curQ(); if(!q) return;
   const src=(await db.ref('questions/'+q.id).once('value')).val();
   if(!src) throw new Error('Frage nicht gefunden');
+  const ps=Object.keys(S.players), n=ps.length;
+  const ok=ps.filter(uid=>S.answers[uid]?.[q.id]?.c===src.correct).length;
   await db.ref('results/'+q.id).set({id:q.id,order:q.order,text:q.text,options:q.options,points:q.points,
-    seconds:q.seconds,releasedAt:q.releasedAt,category:q.category||null,correct:src.correct});
+    seconds:q.seconds,releasedAt:q.releasedAt,category:q.category||null,correct:src.correct,
+    stat:{n,ok,pct:n?Math.round(ok/n*100):0}});
   await db.ref('quiz/state/phase').set('reveal');
 }
 async function doBoard(){
@@ -593,12 +686,12 @@ function exportCSV(){
   const rs=Object.values(S.results).sort((a,b)=>a.order-b.order);
   const list=computeBoard(-1).list;
   const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const head=['Name','Typ','Punkte','Zeit_s',...rs.map(r=>`F${r.order} ${r.text}`)];
+  const head=['Echtname','Gamertag','Anzeigename','Typ','Punkte','Zeit_s',...rs.map(r=>`F${r.order} ${r.text}`)];
   const lines=[head.map(cell).join(';')];
   for(const row of list){
     const p=S.players[row.uid]||{};
     const per=rs.map(r=>{ const a=S.answers[row.uid]?.[r.id]; return !a?'keine Antwort':(a.c===r.correct?'richtig':'falsch'); });
-    lines.push([p.name||'Unbekannt',p.type||'',row.points,(row.time/1000).toFixed(1),...per].map(cell).join(';'));
+    lines.push([p.realname||'',p.gamertag||'',p.name||'Unbekannt',p.type||'',row.points,(row.time/1000).toFixed(1),...per].map(cell).join(';'));
   }
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');
@@ -756,7 +849,7 @@ function tab(w){
   ['Q','M','D','E'].forEach(k=>{ $('tab'+k).className=(w===k.toLowerCase())?'primary':''; });
 }
 function renderAll(){
-  renderPlay(); renderTrophies();
+  renderPlay(); renderTrophies(); renderRegSum();
   if(S.isAdmin){ renderMod(); renderQList(); renderDist(); renderDiff(); renderHistory(); renderLive(); }
   awardTrophies().catch(()=>{});
 }
