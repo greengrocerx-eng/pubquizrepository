@@ -25,6 +25,12 @@
         ".write": "auth != null && auth.uid == $uid"
       }
     },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
     "trophies": {
       ".read": "auth != null",
       ".write": "root.child('admins').child(auth.uid).exists()",
