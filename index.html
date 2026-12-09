@@ -39,16 +39,15 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 .who.ok{background:#15803d;color:#fff;border-color:#15803d}
 .who.bad{background:#b91c1c;color:#fff;border-color:#b91c1c}
 .who.ok .muted,.who.bad .muted{color:#fff;opacity:.85}
-.nl{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.nl>div{min-width:34px;text-align:center;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
-.nl>div.done{background:var(--line);color:var(--ink)}
-.nl>div.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
-.nl .lb{display:block;font-size:12px}
 .trophy{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .trophy .ic{font-size:22px;flex:none;width:34px;text-align:center}
 .mod{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:16px}
 .mod .stack{display:grid;gap:16px;min-width:0}
 #regSum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who.ok small,.who.bad small{color:#fff;opacity:.9}
+#side{position:fixed;left:0;top:0;bottom:0;width:300px;overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:14px}
+body.admin{padding-left:300px}
+@media (max-width:1100px){body.admin{padding-left:0}#side{position:static;width:auto;bottom:auto;border-right:0;border-bottom:1px solid var(--line)}}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}
 .icons button{font-size:22px;padding:6px}
 .icons button.sel{border:2px solid var(--acc)}
@@ -68,6 +67,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
 </style>
 </head>
 <body>
+<aside id="side" hidden>
+  <h3>Eingeloggt</h3>
+  <p id="sideCount" class="muted"></p>
+  <div id="sideList"></div>
+</aside>
 <header>
   <h1>Pub Quiz</h1>
   <span><span id="who" class="muted"></span> <button id="adminLogin">Admin-Anmeldung</button></span>
@@ -138,7 +142,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
   <div id="paneM" hidden>
     <div class="card">
       <div class="row" style="border:0;justify-content:space-between">
-        <span>Phase: <b id="mPhase">–</b></span>
+        <span>Phase: <b id="mPhase">–</b> · <span id="mPos"></span></span>
         <span id="mPlayers" class="muted"></span>
       </div>
       <div class="row">
@@ -150,26 +154,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
       </div>
       <p class="muted">Empfehlung: nach je 10 Fragen ein Leaderboard. Es kann nach „Auflösen“ jederzeit gezeigt werden.</p>
     </div>
-    <div class="mod">
-      <div class="stack">
-        <div class="card">
-          <div class="muted">Aktuelle Frage</div>
-          <div id="mCur"></div>
-          <p id="mStats" class="muted"></p>
-        </div>
-        <div class="card">
-          <h3>Als Nächstes</h3>
-          <div id="mNext"></div>
-        </div>
-        <div class="card">
-          <h3>Verlauf</h3>
-          <p id="mPos" class="muted"></p>
-          <div id="mHist"></div>
-        </div>
+    <div class="stack">
+      <div class="card">
+        <div class="muted">Aktuelle Frage</div>
+        <div id="mCur"></div>
+        <p id="mStats" class="muted"></p>
       </div>
       <div class="card">
-        <h3>Teilnehmer</h3>
-        <div id="mWhoList"></div>
+        <h3>Als Nächstes</h3>
+        <div id="mNext"></div>
       </div>
     </div>
     <div class="card" style="margin-top:16px">
@@ -265,6 +258,9 @@ try{
       $('who').textContent=S.isAdmin?'Admin':'Teilnehmer';
       $('adminLogin').hidden=S.isAdmin;
       $('admin').hidden=!S.isAdmin;
+      document.body.classList.toggle('admin',S.isAdmin);
+      if(S.isAdmin) $('register').open=false;
+      goOnline(u.uid);
       if(S.isAdmin) tab('q');
       $('register').hidden=false;
       if(!S.wired) wire();
@@ -284,7 +280,20 @@ function wire(){
   db.ref('results').on('value',s=>{ S.results=s.val()||{}; renderAll(); },fail);
   db.ref('quiz/history').on('value',s=>{ S.history=s.val()||{}; renderAll(); });
   db.ref('quiz/meta').on('value',s=>{ S.meta=s.val()||{}; renderAll(); });
+  db.ref('presence').on('value',s=>{ S.presence=s.val()||{}; renderAll(); },()=>{});
   db.ref('trophies').on('value',s=>{ S.allTr=s.val()||{}; renderAll(); },()=>{});
+}
+// Online-Status: Eintrag verschwindet automatisch beim Verbindungsabbruch
+let presUid=null;
+function goOnline(uid){
+  if(presUid===uid||!db) return;
+  presUid=uid;
+  const ref=db.ref('presence/'+uid);
+  db.ref('.info/connected').on('value',s=>{
+    if(!s.val()) return;
+    ref.onDisconnect().remove();
+    ref.set(true).catch(()=>{});
+  });
 }
 function wireTrophies(){
   if(!S.uid||S.trUid===S.uid) return;
@@ -406,7 +415,7 @@ function renderView(box,uid,preview){
       const cls=isOk?'ok':(isMine?'bad':'no');
       return el('button',{class:cls,disabled:true},`${LET[i]}) ${o}`,isMine?el('span',{},'  ← deine Antwort'):null);
     })));
-    if(r.stat) box.append(el('p',{},`${r.stat.pct} % der Teilnehmer haben richtig geantwortet (${r.stat.ok} von ${r.stat.n}).`));
+    if(r.stat) box.append(el('p',{},`${r.stat.pct} % der Teilnehmer haben die Frage richtig beantwortet.`));
     if(!preview) box.append(el('p',{},!mine?'Du hast nicht geantwortet.':mine.c===r.correct?`Richtig! +${r.points} Punkte`:'Leider falsch.'));
   } else if(ph==='leaderboard'){ renderBoard(box,false); }
   else if(ph==='end'){ renderBoard(box,true); }
@@ -589,7 +598,9 @@ function renderMod(){
     const dist=LET.map((l,i)=>`${l}: ${m.filter(([,a])=>a[q.id].c===i).length}`).join('   ');
     $('mStats').textContent=`Antworten: ${m.length} von ${Object.keys(S.players).length} · ${dist}`;
   } else $('mStats').textContent='';
-  renderCur(q,ph); renderNext(nx); renderWho(q,ph);
+  renderCur(q,ph); renderNext(nx); renderSide(q);
+  const total=S.meta?.total||S.questions.length;
+  $('mPos').textContent=`Frage ${reached()} von ${total}`;
   if(S.state.defaultSeconds&&document.activeElement!==$('mSec')) $('mSec').value=S.state.defaultSeconds;
   $('bRelease').disabled=!nx||!['lobby','reveal'].includes(ph);
   $('bReveal').disabled=ph!=='question';
@@ -616,36 +627,43 @@ function renderNext(nx){
   nx.options.forEach((o,i)=>box.append(el('div',{class:'qopt'+(i===nx.correct?' ok':'')},
     el('b',{},LET[i]+')'),el('span',{class:'grow'},o),i===nx.correct?el('span',{},'✓ richtig'):null)));
 }
-function renderWho(q,ph){
-  const box=$('mWhoList'); box.replaceChildren();
-  if(!q||ph==='lobby'){ box.append(el('p',{class:'muted'},'Wartet auf die erste Frage.')); return; }
-  const src=S.questions.find(x=>x.id===q.id);
-  const rows=Object.entries(S.players).map(([uid,p])=>({uid,p,a:(S.answers[uid]||{})[q.id]}));
-  rows.sort((x,y)=>((x.a?0:1)-(y.a?0:1))||((x.a?.t||0)-(y.a?.t||0)));
-  box.append(el('p',{class:'muted'},`${rows.filter(r=>r.a).length} von ${rows.length} haben geantwortet`));
-  rows.forEach(({p,a})=>{
-    let status;
-    if(!a) status=el('span',{class:'muted'},'noch nicht');
-    else if(ph==='question') status=el('span',{},`${((a.t-q.releasedAt)/1000).toFixed(2)} s`);
-    else { const ok=a.c===src?.correct; status=el('span',{style:'font-weight:700'},ok?'richtig':'falsch'); }
-    const cls='who'+(ph==='reveal'&&a?(a.c===src?.correct?' ok':' bad'):'');
-    box.append(el('div',{class:cls},avatar(p.icon,26),
-      el('span',{class:'grow'},p.name||'Unbekannt',el('small',{class:'muted'},p.realname?`  ${p.realname}`:'')),status));
-  });
-}
-// Zahlenstrahl: Fragen 1..n, aktuelle Frage markiert, Leaderboards mit 🏆 markiert
-function renderHistory(){
-  const box=$('mHist'); box.replaceChildren();
-  const entries=Object.values(S.history||{});
-  const lbs=new Set(entries.filter(e=>e.type==='leaderboard').map(e=>e.afterOrder));
-  const total=S.meta?.total||S.questions.length;
-  $('mPos').textContent=`Frage ${reached()} von ${total}`;
-  const strip=el('div',{class:'nl'});
-  for(let n=1;n<=total;n++){
-    const cls=n===reached()?'cur':(n<reached()?'done':'');
-    strip.append(el('div',{class:cls,title:`Frage ${n}`},el('span',{},n),lbs.has(n)?el('span',{class:'lb'},'🏆'):null));
+// Durchschnittliche Antwortzeit eines Spielers über alle gültigen Antworten (aufgelöst und aktuell offen)
+function avgTime(uid){
+  const list=Object.values(S.results);
+  const q=curQ();
+  if(S.state.phase==='question'&&q) list.push(q);
+  const dts=[];
+  for(const r of list){
+    const a=S.answers[uid]?.[r.id]; if(!a) continue;
+    const dt=a.t-r.releasedAt;
+    if(dt>=0&&dt<=r.seconds*1000+1500) dts.push(dt);
   }
-  box.append(strip);
+  return dts.length?(dts.reduce((s,x)=>s+x,0)/dts.length/1000).toFixed(2)+' s':'–';
+}
+// Linke Seite für den Moderator: online Teilnehmer mit Details und Status der aktuellen Frage
+function renderSide(q){
+  const box=$('sideList'); box.replaceChildren();
+  $('side').hidden=!S.isAdmin;
+  if(!S.isAdmin) return;
+  const src=q?S.questions.find(x=>x.id===q.id):null;
+  const online=Object.keys(S.presence||{});
+  const rows=Object.entries(S.players).filter(([uid])=>online.includes(uid))
+    .sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'','de'));
+  $('sideCount').textContent=`${rows.length} online · ${Object.keys(S.players).length} angemeldet`;
+  if(!rows.length) box.append(el('p',{class:'muted'},'Niemand online.'));
+  rows.forEach(([uid,p])=>{
+    const a=q?S.answers[uid]?.[q.id]:null;
+    const ok=a&&src?a.c===src.correct:null;
+    const status=!q?'':(a?(ok?'richtig':'falsch'):'noch nicht');
+    const gt=p.gamertag||(p.type==='gamertag'?p.name:'–');
+    const real=p.realname||(p.type==='echtname'?p.name:'–');
+    const cls='who'+(ok===true?' ok':ok===false?' bad':'');
+    box.append(el('div',{class:cls,style:'align-items:flex-start'},avatar(p.icon,28),
+      el('div',{class:'grow'},
+        el('div',{},el('b',{},gt)),
+        el('small',{},real),
+        el('div',{},el('small',{},`Ø ${avgTime(uid)}${status?' · '+status:''}`)))));
+  });
 }
 async function applySeconds(){
   const sec=Math.max(3,Number($('mSec').value)||12);
@@ -879,7 +897,7 @@ function tab(w){
 }
 function renderAll(){
   renderPlay(); renderTrophies(); renderRegSum();
-  if(S.isAdmin){ renderMod(); renderQList(); renderDist(); renderDiff(); renderHistory(); renderLive(); }
+  if(S.isAdmin){ renderMod(); renderQList(); renderDist(); renderDiff(); renderLive(); }
   awardTrophies().catch(()=>{});
 }
 
