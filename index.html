@@ -41,10 +41,13 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 .who.ok .muted,.who.bad .muted{color:#fff;opacity:.85}
 .trophy{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .trophy .ic{font-size:22px;flex:none;width:34px;text-align:center}
-.mod{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:16px}
-.mod .stack{display:grid;gap:16px;min-width:0}
+.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-top:16px;min-width:0}
+.stack>*{min-width:0}
 #regSum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .who.ok small,.who.bad small{color:#fff;opacity:.9}
+#side .who{min-width:0;overflow:hidden}
+#side .grow{min-width:0;overflow-wrap:anywhere}
+#side small{white-space:normal}
 #side{position:fixed;left:0;top:0;bottom:0;width:300px;overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:14px}
 body.admin{padding-left:300px}
 @media (max-width:1100px){body.admin{padding-left:0}#side{position:static;width:auto;bottom:auto;border-right:0;border-bottom:1px solid var(--line)}}
@@ -63,7 +66,7 @@ body.admin{padding-left:300px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .cols>*{min-width:0}
-@media (max-width:820px){.wrap{grid-template-columns:1fr}aside{position:static}.mod{grid-template-columns:1fr}}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}aside{position:static}.stack{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
