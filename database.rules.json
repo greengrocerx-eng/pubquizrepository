@@ -1,0 +1,39 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": false
+      }
+    },
+    "questions": {
+      ".read": "root.child('admins').child(auth.uid).exists()",
+      ".write": "root.child('admins').child(auth.uid).exists()"
+    },
+    "quiz": {
+      ".read": "auth != null",
+      ".write": "root.child('admins').child(auth.uid).exists()"
+    },
+    "results": {
+      ".read": "auth != null",
+      ".write": "root.child('admins').child(auth.uid).exists()"
+    },
+    "players": {
+      ".read": "auth != null",
+      ".write": "root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "answers": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || root.child('quiz/state/phase').val() != 'question')",
+      ".write": "root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$qid": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid == $uid && !data.exists() && $qid == root.child('quiz/state/question/id').val() && root.child('quiz/state/phase').val() == 'question' && now < root.child('quiz/state/question/releasedAt').val() + root.child('quiz/state/question/seconds').val() * 1000 + 1500))"
+        }
+      }
+    }
+  }
+}
