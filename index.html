@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Pub Quiz</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a64;--line:#dedbd3;--acc:#c2410c;--ok:#15803d;--warn:#a16207;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#21211e;--ink:#eeece6;--mut:#a3a098;--line:#3a3934;--acc:#fb923c;--ok:#4ade80;--warn:#facc15;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{margin:.3em 0}h3{margin:.2em 0 .5em}
+main{max-width:920px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+[hidden]{display:none!important}
+button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+input,textarea,select{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=radio]{width:auto}
+label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.grow{flex:1;min-width:200px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.opts button{text-align:left;padding:12px;font-size:17px}
+.opts button.sel{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.opts button.ok{background:#dcfce7;border-color:var(--ok);color:#14532d}
+.opts button.no{opacity:.6}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}
+.icons button{font-size:22px;padding:6px}
+.icons button.sel{border:2px solid var(--acc)}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--line);overflow:hidden;flex:none;vertical-align:middle}
+.av img{width:100%;height:100%;object-fit:cover}
+.timer{font-size:28px;font-weight:700;color:var(--acc);margin:6px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.muted{color:var(--mut);font-size:14px}
+.notice{padding:10px;border-radius:8px;border:1px dashed var(--line)}
+.err{color:var(--bad)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cols>*{min-width:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pub Quiz</h1>
+  <span><span id="who" class="muted"></span> <button id="adminLogin">Admin-Anmeldung</button></span>
+</header>
+<main>
+<div id="status" class="notice">Verbinde …</div>
+
+<section id="register" hidden>
+  <h2>Anmeldung</h2>
+  <div class="cols">
+    <div><label>Name-Art</label>
+      <select id="rType"><option value="gamertag">Gamertag</option><option value="echtname">Echtname</option></select></div>
+    <div><label>Name</label><input id="rName" maxlength="24"></div>
+  </div>
+  <label>Icon (eines der 30 wählen oder eigenes Bild hochladen)</label>
+  <div id="iconGrid" class="icons"></div>
+  <input type="file" id="rFile" accept="image/*">
+  <p><button class="primary" id="rSave">Speichern</button> <span id="rMsg" class="err"></span></p>
+</section>
+
+<section id="play" hidden></section>
+
+<section id="admin" hidden>
+  <div class="tabs">
+    <button id="tabQ" class="primary">Fragen</button>
+    <button id="tabM">Moderation</button>
+    <button id="tabD">Schwierigkeit</button>
+    <button id="tabE">Ergebnisse</button>
+  </div>
+
+  <div id="paneQ">
+    <div class="row">
+      <button class="primary" id="qNew">Neue Frage</button>
+      <button id="qLoad">Fragen aus questions.json laden</button>
+      <span id="qMsg" class="muted"></span>
+    </div>
+    <div id="qForm" class="card" hidden>
+      <label>Frage</label><textarea id="fText" rows="2"></textarea>
+      <div class="cols">
+        <div><label>Kategorie</label><input id="fCat" list="catList" placeholder="z. B. Geschichte"><datalist id="catList"></datalist></div>
+        <div><label>Notiz (nur Admin)</label><input id="fNote"></div>
+      </div>
+      <label>Antworten (Auswahl = richtige Antwort)</label>
+      <label class="row"><input type="radio" name="fCor" value="0"><input id="fO0" placeholder="Antwort A"></label>
+      <label class="row"><input type="radio" name="fCor" value="1"><input id="fO1" placeholder="Antwort B"></label>
+      <label class="row"><input type="radio" name="fCor" value="2"><input id="fO2" placeholder="Antwort C"></label>
+      <label class="row"><input type="radio" name="fCor" value="3"><input id="fO3" placeholder="Antwort D"></label>
+      <div class="cols">
+        <div><label>Punkte (Gewichtung)</label><input id="fPts" type="number" min="0" value="1"></div>
+        <div><label>Antwortzeit in Sekunden (leer = Standard)</label><input id="fSec" type="number" min="3"></div>
+      </div>
+      <p><button class="primary" id="fSave">Speichern</button> <button id="fCancel">Abbrechen</button> <span id="fMsg" class="err"></span></p>
+    </div>
+    <div class="card" id="dist"></div>
+    <div id="qlist"></div>
+    <details style="margin-top:12px"><summary>Massen-Import (JSON)</summary>
+      <p class="muted">Format: [{"text":"Frage …","options":["A","B","C","D"],"correct":1,"points":1,"seconds":12,"category":"Geschichte","difficulty":"leicht"}] — <b>correct</b> ist die Nummer (1–4) der richtigen Antwort.</p>
+      <textarea id="imp" rows="6"></textarea>
+      <p><button id="impGo">Importieren</button> <span id="impMsg" class="muted"></span></p>
+    </details>
+  </div>
+
+  <div id="paneM" hidden>
+    <div class="card">
+      <p>Phase: <b id="mPhase">–</b></p>
+      <p id="mNext" class="muted"></p>
+      <p id="mStats" class="muted"></p>
+      <div class="row">
+        <button class="primary" id="bRelease">Nächste Frage freigeben</button>
+        <button id="bReveal">Auflösen</button>
+        <button id="bBoard">Leaderboard zeigen</button>
+        <button id="bBoardClose">Leaderboard schließen</button>
+        <button class="danger" id="bEnd">Quiz beenden</button>
+      </div>
+      <p class="muted">Empfehlung: nach je 10 Fragen ein Leaderboard. Es kann nach „Auflösen“ jederzeit gezeigt werden.</p>
+    </div>
+    <div class="card">
+      <label>Standard-Antwortzeit (Sekunden)</label>
+      <input id="mSec" type="number" min="3" value="12">
+    </div>
+    <div class="card"><p id="mPlayers" class="muted"></p></div>
+  </div>
+
+  <div id="paneD" hidden><div class="card" id="diffBox"></div></div>
+
+  <div id="paneE" hidden>
+    <div class="card">
+      <h3>Ergebnisse exportieren</h3>
+      <p class="muted">CSV mit Name, Punkten, Zeit und jeder Antwort pro Frage. Lässt sich in Excel öffnen.</p>
+      <button class="primary" id="eExport">CSV herunterladen</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Sitzung zurücksetzen</h3>
+      <p class="muted">Löscht alle Anmeldungen, Antworten und Ergebnisse. Die Fragen bleiben erhalten. Bitte vorher exportieren.</p>
+      <button class="danger" id="eReset">Sitzung zurücksetzen</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const ICONS=['🦊','🐸','🐼','🦁','🐯','🐵','🐧','🐙','🦄','🐲','🐢','🦉','🐝','🐬','🦖','🐨','🐮','🐷','🐔','🦋','🌵','🍄','🚀','⚡','🔥','🎲','🎮','🏆','🎯','🧠'];
+const LET=['A','B','C','D'];
+const DIFFS=['leicht','mittel','schwer'];
+const DEFAULT_CATS=['Geschichte','Literatur','Film/Fernsehen','Sport','Gesellschaft','Sprachen','Musik','Religion','Geographie','Politik','Natur','Medizin','Naturwissenschaft','Flaschenpost'];
+const S={uid:null,isAdmin:false,state:{phase:'lobby'},players:{},answers:{},results:{},questions:[],offset:0,
+  pick:{emoji:ICONS[0]},editing:null,optBtns:[],regInit:false,answersKey:null,answersRef:null,wired:false,qWired:false};
+const $=id=>document.getElementById(id);
+
+function el(tag,attrs={},...kids){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(v===false||v==null) continue;
+    if(k==='on') for(const [ev,fn] of Object.entries(v)) n.addEventListener(ev,fn);
+    else if(k==='class') n.className=v;
+    else n.setAttribute(k,v===true?'':String(v));
+  }
+  for(const c of kids.flat()) if(c!=null&&c!==false) n.append(c instanceof Node?c:document.createTextNode(String(c)));
+  return n;
+}
+const qsorted=()=>[...S.questions].sort((a,b)=>a.order-b.order);
+const reached=()=>S.state.reachedOrder||0;
+const curQ=()=>S.state.question||null;
+const nowS=()=>Date.now()+S.offset;
+const remaining=q=>q.releasedAt+q.seconds*1000-nowS();
+const stripId=q=>{const {id,...d}=q;return d;};
+const newId=()=>'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nextOrder=()=>Math.max(0,...S.questions.map(q=>q.order||0))+1;
+const secOf=q=>q.seconds||S.state.defaultSeconds||12;
+const pname=uid=>S.players[uid]?.name||'Unbekannt';
+const setStatus=(m,err)=>{const s=$('status');s.textContent=m;s.hidden=!m;s.classList.toggle('err',!!err);};
+const fail=e=>{console.error(e);setStatus('Fehler: '+(e?.message||e?.code||'unbekannt'),true);};
+const setMsg=t=>{$('qMsg').textContent=t;};
+
+/* ---------- Firebase ---------- */
+let db=null, auth=null, TS=null;
+try{
+  if(String(window.FIREBASE_CONFIG?.apiKey||'').startsWith('HIER')) throw new Error('config.js ist noch nicht ausgefüllt.');
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  auth=firebase.auth(); db=firebase.database(); TS=firebase.database.ServerValue.TIMESTAMP;
+  db.ref('.info/serverTimeOffset').on('value',s=>{S.offset=s.val()||0;});
+  auth.onAuthStateChanged(async u=>{
+    try{
+      if(!u){ await auth.signInAnonymously(); return; }
+      S.uid=u.uid;
+      S.isAdmin=(await db.ref('admins/'+u.uid).once('value')).val()===true;
+      $('who').textContent=S.isAdmin?'Admin':'Teilnehmer';
+      $('adminLogin').hidden=S.isAdmin;
+      $('admin').hidden=!S.isAdmin;
+      if(S.isAdmin) tab('q');
+      $('register').hidden=false;
+      if(!S.wired) wire();
+      wireAdminQuestions();
+      syncAnswers();
+      setStatus('');
+      renderAll();
+    }catch(e){ fail(e); }
+  });
+}catch(e){ setStatus(e.message||String(e),true); }
+
+function wire(){
+  S.wired=true;
+  db.ref('quiz/state').on('value',s=>{ S.state=s.val()||{phase:'lobby'}; syncAnswers(); renderAll(); });
+  db.ref('players').on('value',s=>{ S.players=s.val()||{}; if(!S.regInit){S.regInit=true; fillRegister();} renderAll(); });
+  db.ref('results').on('value',s=>{ S.results=s.val()||{}; renderAll(); },fail);
+}
+function wireAdminQuestions(){
+  if(!S.isAdmin||S.qWired) return;
+  S.qWired=true;
+  db.ref('questions').on('value',s=>{ const v=s.val()||{}; S.questions=Object.entries(v).map(([id,q])=>({id,...q})); renderAll(); },fail);
+}
+// Antworten: Während einer Frage sieht jeder nur die eigenen. Nach der Auflösung sind alle lesbar.
+function syncAnswers(){
+  if(!S.uid) return;
+  const all=S.isAdmin||S.state.phase!=='question';
+  const key=all?'all':'own:'+S.uid;
+  if(S.answersKey===key) return;
+  if(S.answersRef) S.answersRef.off();
+  S.answersKey=key;
+  S.answersRef=all?db.ref('answers'):db.ref('answers/'+S.uid);
+  S.answersRef.on('value',s=>{
+    const v=s.val()||{};
+    S.answers=all?v:{[S.uid]:v};
+    renderAll();
+  },()=>{});
+}
+function signInAdmin(){
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
+}
+
+/* ---------- Auswertung ---------- */
+function computeBoard(fromOrder,cat){
+  const rows={};
+  for(const uid of Object.keys(S.players)) rows[uid]={uid,points:0,time:0,correct:0};
+  let fastest=null;
+  for(const r of Object.values(S.results).sort((a,b)=>a.order-b.order)){
+    if(r.order<=fromOrder||(cat!==undefined&&(r.category||'Ohne Kategorie')!==cat)) continue;
+    for(const uid of Object.keys(rows)){
+      const a=S.answers[uid]?.[r.id];
+      if(!a) continue;
+      const dt=a.t-r.releasedAt;
+      if(dt<0||dt>r.seconds*1000+1500||a.c!==r.correct) continue;
+      const row=rows[uid];
+      row.points+=r.points; row.time+=dt; row.correct++;
+      if(!fastest||dt<fastest.ms) fastest={uid,ms:dt,text:r.text};
+    }
+  }
+  const tk=r=>r.correct?r.time:1e15;
+  const list=Object.values(rows).sort((a,b)=>(b.points-a.points)||(tk(a)-tk(b)));
+  return {list,fastest};
+}
+function boardTable(rows,max=10){
+  const t=el('table',{},el('tr',{},el('th',{},'#'),el('th',{},'Spieler'),el('th',{},'Punkte'),el('th',{},'Zeit')));
+  rows.slice(0,max).forEach((r,i)=>t.append(el('tr',{},
+    el('td',{},i+1),
+    el('td',{},avatar(S.players[r.uid]?.icon,26),' ',pname(r.uid)),
+    el('td',{},r.points),
+    el('td',{},r.correct?(r.time/1000).toFixed(1)+' s':'–'))));
+  return t;
+}
+function renderBoard(box,final){
+  const all=computeBoard(-1), round=computeBoard(S.state.lbBase||0), f=all.fastest;
+  const cats=[...new Set(Object.values(S.results).map(r=>r.category||'Ohne Kategorie'))].sort((a,b)=>a.localeCompare(b,'de'));
+  box.append(el('h2',{},final?'Endstand':'Leaderboard'));
+  const cards=[
+    el('div',{class:'card'},el('h3',{},'Schnellste Antwort'),
+      f?el('p',{},avatar(S.players[f.uid]?.icon,32),' ',pname(f.uid),` · ${(f.ms/1000).toFixed(2)} s`):el('p',{class:'muted'},'Noch keine richtige Antwort')),
+    el('div',{class:'card'},el('h3',{},'Gesamtwertung'),boardTable(all.list))
+  ];
+  if(!final) cards.push(el('div',{class:'card'},el('h3',{},'Runde seit letztem Leaderboard'),boardTable(round.list)));
+  if(final) cats.forEach(c=>cards.push(el('div',{class:'card'},el('h3',{},'Beste: '+c),boardTable(computeBoard(-1,c).list.filter(r=>r.correct>0),3))));
+  box.append(el('div',{class:'cols'},cards));
+}
+function avatar(icon,size=40){
+  const a=el('span',{class:'av',style:`width:${size}px;height:${size}px;font-size:${Math.round(size*.55)}px`});
+  if(icon?.img&&String(icon.img).startsWith('data:image/')) a.append(el('img',{src:icon.img,alt:''}));
+  else a.textContent=icon?.emoji||'❔';
+  return a;
+}
+
+/* ---------- Teilnehmer ---------- */
+function renderPlay(){
+  const box=$('play'); box.replaceChildren(); S.optBtns=[];
+  $('play').hidden=false;
+  const me=S.players[S.uid];
+  if(!me){ box.append(el('p',{},'Melde dich oben an, um mitzuspielen.')); return; }
+  const ph=S.state.phase||'lobby', q=curQ();
+  if(ph==='lobby'){
+    box.append(el('h2',{},'Warte auf den Start'),el('p',{class:'muted'},`${Object.keys(S.players).length} Teilnehmer angemeldet`));
+  } else if(ph==='question'&&q){
+    const mine=(S.answers[S.uid]||{})[q.id];
+    box.append(el('div',{class:'muted'},`Frage ${q.order} · ${q.points} Pkt${q.category?' · '+q.category:''}`),el('h2',{},q.text),el('div',{id:'timer',class:'timer'}));
+    box.append(el('div',{class:'opts'},q.options.map((o,i)=>{
+      const b=el('button',{on:{click:()=>answer(i)}},`${LET[i]}) ${o}`);
+      if(mine&&mine.c===i) b.classList.add('sel');
+      S.optBtns.push(b); return b;
+    })));
+    if(mine) box.append(el('p',{class:'muted'},'Antwort gespeichert.'));
+    tick();
+  } else if(ph==='reveal'&&q){
+    const r=S.results[q.id], a=(S.answers[S.uid]||{})[q.id];
+    box.append(el('div',{class:'muted'},`Frage ${q.order} · Auflösung`),el('h2',{},q.text));
+    if(!r) box.append(el('p',{class:'muted'},'Auflösung wird vorbereitet …'));
+    else{
+      box.append(el('div',{class:'opts'},q.options.map((o,i)=>el('button',{disabled:true,class:i===r.correct?'ok':(a&&a.c===i?'sel no':'no')},`${LET[i]}) ${o}`))));
+      box.append(el('p',{},!a?'Du hast nicht geantwortet.':a.c===r.correct?`Richtig! +${r.points} Punkte`:'Leider falsch.'));
+    }
+  } else if(ph==='leaderboard'){ renderBoard(box,false); }
+  else if(ph==='end'){ renderBoard(box,true); }
+}
+function tick(){
+  const q=curQ(), t=$('timer');
+  if(!q||S.state.phase!=='question') return;
+  const r=remaining(q);
+  if(t) t.textContent=r>0?Math.ceil(r/1000)+' s':'Zeit abgelaufen';
+  const mine=(S.answers[S.uid]||{})[q.id];
+  S.optBtns.forEach(b=>{b.disabled=r<=0||!!mine;});
+}
+async function answer(idx){
+  const q=curQ();
+  if(!q||S.state.phase!=='question') return;
+  const mine={...(S.answers[S.uid]||{})};
+  if(mine[q.id]||remaining(q)<=0) return;
+  mine[q.id]={c:idx,t:nowS()};
+  S.answers[S.uid]=mine; renderPlay();
+  try{ await db.ref(`answers/${S.uid}/${q.id}`).set({c:idx,t:TS}); }
+  catch(e){ delete mine[q.id]; setStatus('Antwort nicht gespeichert (Zeit abgelaufen?).',true); renderPlay(); }
+}
+
+/* ---------- Anmeldung ---------- */
+function buildIcons(){
+  const g=$('iconGrid');
+  ICONS.forEach(e=>g.append(el('button',{type:'button',on:{click:()=>{S.pick={emoji:e};markIcons();}}},e)));
+}
+function markIcons(){
+  [...$('iconGrid').children].forEach((b,i)=>b.classList.toggle('sel',!!S.pick.emoji&&ICONS[i]===S.pick.emoji));
+}
+function fillRegister(){
+  const me=S.players[S.uid];
+  $('rType').value=me?.type||'gamertag';
+  $('rName').value=me?.name||'';
+  S.pick=me?.icon||{emoji:ICONS[0]};
+  markIcons();
+}
+function fileToIcon(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const c=document.createElement('canvas'); c.width=c.height=96;
+        const x=c.getContext('2d'), s=Math.min(im.width,im.height);
+        x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);
+        res(c.toDataURL('image/jpeg',0.8));
+      };
+      im.onerror=rej; im.src=r.result;
+    };
+    r.onerror=rej; r.readAsDataURL(file);
+  });
+}
+async function pickFile(f){
+  if(!f) return;
+  if(f.size>3e6){ setStatus('Das Bild ist größer als 3 MB.',true); return; }
+  try{ S.pick={img:await fileToIcon(f)}; markIcons(); setStatus('Eigenes Bild gewählt – bitte speichern.'); }
+  catch(e){ setStatus('Bild konnte nicht gelesen werden.',true); }
+}
+async function saveReg(){
+  const name=$('rName').value.trim();
+  const msg=t=>$('rMsg').textContent=t;
+  if(!name) return msg('Bitte einen Namen eingeben.');
+  const me=S.players[S.uid];
+  try{
+    await db.ref('players/'+S.uid).set({name,type:$('rType').value,icon:S.pick,joinedAt:me?.joinedAt||TS});
+    msg(''); setStatus('Anmeldung gespeichert.');
+    setTimeout(()=>{ if(!S.state.question) setStatus(''); },2000);
+  } catch(e){ msg('Speichern fehlgeschlagen.'); }
+}
+
+/* ---------- Moderation (Admin) ---------- */
+function renderMod(){
+  const ph=S.state.phase||'lobby', q=curQ();
+  const nx=qsorted().find(x=>x.order>reached());
+  $('mPhase').textContent={lobby:'Lobby',question:'Frage offen',reveal:'Aufgelöst',leaderboard:'Leaderboard',end:'Beendet'}[ph]||ph;
+  $('mNext').textContent=nx?`Nächste Frage: #${nx.order} – ${nx.text}`:'Keine weitere Frage.';
+  if(q&&ph!=='lobby'){
+    const m=Object.entries(S.answers).filter(([,a])=>a[q.id]);
+    const dist=LET.map((l,i)=>`${l}: ${m.filter(([,a])=>a[q.id].c===i).length}`).join('   ');
+    $('mStats').textContent=`Antworten: ${m.length} von ${Object.keys(S.players).length} · ${dist}`;
+  } else $('mStats').textContent='';
+  $('bRelease').disabled=!nx||!['lobby','reveal'].includes(ph);
+  $('bReveal').disabled=ph!=='question';
+  $('bBoard').disabled=ph!=='reveal';
+  $('bBoardClose').disabled=ph!=='leaderboard';
+  $('bEnd').disabled=ph==='end';
+  $('mPlayers').textContent=`${Object.keys(S.players).length} Teilnehmer angemeldet`;
+}
+async function doRelease(){
+  const nx=qsorted().find(x=>x.order>reached());
+  if(!nx) return;
+  await db.ref('quiz/state').update({phase:'question',reachedOrder:nx.order,question:{
+    id:nx.id,order:nx.order,text:nx.text,options:nx.options,points:nx.points??1,
+    seconds:secOf(nx),category:nx.category||null,releasedAt:TS}});
+}
+async function doReveal(){
+  const q=curQ(); if(!q) return;
+  const src=(await db.ref('questions/'+q.id).once('value')).val();
+  if(!src) throw new Error('Frage nicht gefunden');
+  await db.ref('results/'+q.id).set({id:q.id,order:q.order,text:q.text,options:q.options,points:q.points,
+    seconds:q.seconds,releasedAt:q.releasedAt,category:q.category||null,correct:src.correct});
+  await db.ref('quiz/state/phase').set('reveal');
+}
+const doBoard=()=>db.ref('quiz/state/phase').set('leaderboard');
+const doBoardClose=()=>db.ref('quiz/state').update({phase:'reveal',lbBase:reached()});
+const doEnd=()=>db.ref('quiz/state/phase').set('end');
+async function doReset(){
+  if(!confirm('Alle Anmeldungen, Antworten und Ergebnisse löschen? Die Fragen bleiben erhalten.')) return;
+  await Promise.all([
+    db.ref('players').remove(), db.ref('answers').remove(), db.ref('results').remove(),
+    db.ref('quiz/state').set({phase:'lobby',defaultSeconds:S.state.defaultSeconds||12})
+  ]);
+  setStatus('Sitzung zurückgesetzt.');
+}
+
+/* ---------- Ergebnisse (Admin) ---------- */
+function exportCSV(){
+  const rs=Object.values(S.results).sort((a,b)=>a.order-b.order);
+  const list=computeBoard(-1).list;
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['Name','Typ','Punkte','Zeit_s',...rs.map(r=>`F${r.order} ${r.text}`)];
+  const lines=[head.map(cell).join(';')];
+  for(const row of list){
+    const p=S.players[row.uid]||{};
+    const per=rs.map(r=>{ const a=S.answers[row.uid]?.[r.id]; return !a?'keine Antwort':(a.c===r.correct?'richtig':'falsch'); });
+    lines.push([p.name||'Unbekannt',p.type||'',row.points,(row.time/1000).toFixed(1),...per].map(cell).join(';'));
+  }
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='quiz-ergebnisse.csv';
+  document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- Fragen (Admin) ---------- */
+function renderDist(){
+  const box=$('dist'); box.replaceChildren();
+  const L=qsorted(), n=L.length;
+  if(n<4){ box.append(el('p',{class:'muted'},'Verteilung der richtigen Antworten: noch zu wenige Fragen.')); return; }
+  const cnt=[0,0,0,0];
+  L.forEach(q=>cnt[q.correct]++);
+  const exp=n/4, chi=cnt.reduce((s,c)=>s+(c-exp)*(c-exp)/exp,0);
+  let run=1, best=1;
+  for(let i=1;i<n;i++){ run=L[i].correct===L[i-1].correct?run+1:1; best=Math.max(best,run); }
+  let step=1, stepBest=1;
+  for(let i=2;i<n;i++){
+    const d1=(L[i-1].correct-L[i-2].correct+4)%4, d2=(L[i].correct-L[i-1].correct+4)%4;
+    step=(d1===d2&&d1!==0)?step+1:1; stepBest=Math.max(stepBest,step);
+  }
+  const flags=[];
+  if(chi>7.81) flags.push(`ungleichmäßige Verteilung (χ² = ${chi.toFixed(2)}, kritischer Wert 7,81)`);
+  if(best>=4) flags.push(`${best} richtige Antworten in Folge an derselben Position`);
+  if(stepBest>=5) flags.push('wiederkehrende Schrittfolge der Antwortpositionen');
+  box.append(el('h3',{},'Verteilung der richtigen Antworten'));
+  cnt.forEach((c,i)=>box.append(el('div',{class:'row'},el('b',{},LET[i]),el('div',{class:'grow'},el('div',{style:`height:10px;border-radius:5px;background:var(--acc);width:${(c/n*100).toFixed(1)}%`})),el('span',{},`${c} (${(c/n*100).toFixed(0)} %)`))));
+  box.append(el('p',{class:flags.length?'err':'muted'},flags.length?'Auffällig: '+flags.join('; '):`Gleichmäßig verteilt (χ² = ${chi.toFixed(2)}), keine auffälligen Muster gefunden. Die Mustersuche ist eine Heuristik.`));
+}
+function renderDiff(){
+  const box=$('diffBox'); box.replaceChildren();
+  const L=qsorted();
+  if(!L.length){ box.append(el('p',{class:'muted'},'Noch keine Fragen.')); return; }
+  const catOf=q=>q.category||'Ohne Kategorie';
+  const cats=[...new Set(L.map(catOf))].sort((a,b)=>a.localeCompare(b,'de'));
+  const tot={leicht:0,mittel:0,schwer:0,ohne:0};
+  const rows=cats.map(c=>{
+    const cnt={leicht:0,mittel:0,schwer:0,ohne:0};
+    const qs=L.filter(q=>catOf(q)===c);
+    qs.forEach(q=>{ const k=DIFFS.includes(q.difficulty)?q.difficulty:'ohne'; cnt[k]++; tot[k]++; });
+    return {c,n:qs.length,cnt};
+  });
+  box.append(el('h3',{},'Schwierigkeit nach Kategorie'));
+  const t=el('table',{},el('tr',{},el('th',{},'Kategorie'),el('th',{},'Fragen'),el('th',{},'leicht'),el('th',{},'mittel'),el('th',{},'schwer'),el('th',{},'ohne Angabe')));
+  rows.forEach(r=>t.append(el('tr',{},el('td',{},r.c),el('td',{},r.n),...DIFFS.map(k=>el('td',{},r.cnt[k])),el('td',{},r.cnt.ohne))));
+  t.append(el('tr',{},el('th',{},'Gesamt'),el('th',{},L.length),...DIFFS.map(k=>el('th',{},tot[k])),el('th',{},tot.ohne)));
+  box.append(t);
+  box.append(el('p',{class:'muted'},'Gesamt: '+DIFFS.map(k=>`${k} ${(tot[k]/L.length*100).toFixed(0)} %`).join(' · ')+(tot.ohne?` · ohne Angabe: ${tot.ohne}`:'')));
+}
+function renderQList(){
+  const box=$('qlist'); box.replaceChildren();
+  const cats=[...new Set([...DEFAULT_CATS,...S.questions.map(q=>q.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'de'));
+  $('catList').replaceChildren(...cats.map(c=>el('option',{value:c})));
+  if(!S.questions.length) box.append(el('p',{class:'muted'},'Noch keine Fragen. Lege eine neue Frage an, lade questions.json oder importiere eine Liste.'));
+  qsorted().forEach(q=>{
+    box.append(el('div',{class:'row'},
+      el('b',{},'#'+q.order),
+      el('div',{class:'grow'},el('div',{},q.text),
+        el('small',{class:'muted'},(q.category||'ohne Kategorie')+(q.notiz?' · Notiz: '+q.notiz:'')),
+        el('small',{class:'muted'},`richtig: ${LET[q.correct]}) ${q.options[q.correct]} · ${q.points??1} Pkt · ${q.seconds||'Std.'} s${q.order<=reached()?' · freigegeben':''}`)),
+      el('button',{on:{click:()=>openForm(q)}},'Bearbeiten'),
+      el('button',{on:{click:()=>move(q,-1)}},'↑'),
+      el('button',{on:{click:()=>move(q,1)}},'↓'),
+      el('button',{class:'danger',on:{click:e=>delQ(q,e.currentTarget)}},'Löschen')));
+  });
+}
+function openForm(q){
+  S.editing=q||null;
+  $('qForm').hidden=false;
+  $('fText').value=q?.text||'';
+  $('fCat').value=q?.category||'';
+  $('fNote').value=q?.notiz||'';
+  for(let i=0;i<4;i++) $('fO'+i).value=q?.options?.[i]||'';
+  document.querySelectorAll('input[name=fCor]').forEach(r=>{ r.checked=q?(+r.value===q.correct):(+r.value===0); });
+  $('fPts').value=q?(q.points??1):1;
+  $('fSec').value=q?.seconds||'';
+  $('fMsg').textContent='';
+  $('fText').focus();
+}
+async function saveForm(){
+  const msg=t=>$('fMsg').textContent=t;
+  const text=$('fText').value.trim();
+  const opts=[0,1,2,3].map(i=>$('fO'+i).value.trim());
+  const cor=document.querySelector('input[name=fCor]:checked');
+  if(!text||opts.some(o=>!o)) return msg('Frage und alle vier Antworten ausfüllen.');
+  if(!cor) return msg('Bitte die richtige Antwort markieren.');
+  const ed=S.editing;
+  const data={text,options:opts,correct:+cor.value,points:$('fPts').value===''?1:Math.max(0,+$('fPts').value),
+    seconds:+$('fSec').value||null,order:ed?ed.order:nextOrder(),
+    category:$('fCat').value.trim()||null,notiz:$('fNote').value.trim()||null};
+  try{
+    await db.ref('questions/'+(ed?ed.id:newId())).set(data);
+    S.editing=null; $('qForm').hidden=true;
+  } catch(e){ msg('Speichern fehlgeschlagen.'); }
+}
+async function move(q,dir){
+  const L=qsorted(), i=L.findIndex(x=>x.id===q.id), j=i+dir;
+  if(j<0||j>=L.length) return;
+  const a=L[i], b=L[j];
+  await db.ref().update({['questions/'+a.id+'/order']:b.order,['questions/'+b.id+'/order']:a.order});
+}
+async function delQ(q,btn){
+  if(btn.dataset.armed!=='1'){
+    btn.dataset.armed='1'; btn.textContent='Wirklich?';
+    setTimeout(()=>{btn.dataset.armed='';btn.textContent='Löschen';},4000);
+    return;
+  }
+  await db.ref('questions/'+q.id).remove();
+}
+function normalizeItem(x){
+  const opts=(x.options||[]).map(s=>String(s).trim());
+  const c=Number(x.correct)-1;
+  if(!String(x.text||'').trim()||opts.length!==4||opts.some(o=>!o)||!(c>=0&&c<4)) return null;
+  return {text:String(x.text).trim(),options:opts,correct:c,
+    points:Number(x.points)||({leicht:1,mittel:2,schwer:3}[x.difficulty]??1),
+    seconds:Number(x.seconds)||null,category:String(x.category||'').trim()||null,
+    difficulty:x.difficulty||null,notiz:String(x.notiz||'').trim()||null};
+}
+async function importItems(arr,msgEl){
+  const msg=t=>msgEl.textContent=t;
+  if(!Array.isArray(arr)) return msg('Erwartet wird eine Liste [ … ].');
+  const items=[];
+  for(const [i,x] of arr.entries()){
+    const it=normalizeItem(x);
+    if(!it) return msg(`Eintrag ${i+1} ist ungültig.`);
+    items.push(it);
+  }
+  let order=nextOrder();
+  const upd={};
+  for(const it of items){ const id=newId(); upd['questions/'+id]={...it,order:order++}; }
+  try{ await db.ref().update(upd); msg(`${items.length} Fragen importiert.`); }
+  catch(e){ msg('Import fehlgeschlagen.'); }
+}
+async function importJSON(){
+  let arr;
+  try{ arr=JSON.parse($('imp').value); }catch(e){ return $('impMsg').textContent='Kein gültiges JSON.'; }
+  await importItems(arr,$('impMsg'));
+  $('imp').value='';
+}
+async function loadQuestionFile(){
+  if(S.questions.length && !confirm('Es gibt schon Fragen. Die Datei trotzdem anhängen?')) return;
+  setMsg('Lade questions.json …');
+  try{
+    const arr=await fetch('questions.json',{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+    const holder=document.createElement('span');
+    await importItems(arr,holder);
+    setMsg(holder.textContent);
+  } catch(e){ setMsg('Datei konnte nicht geladen werden: '+e.message); }
+}
+
+/* ---------- Moderation: Steuerung ---------- */
+function tab(w){
+  $('paneQ').hidden=w!=='q'; $('paneM').hidden=w!=='m'; $('paneD').hidden=w!=='d'; $('paneE').hidden=w!=='e';
+  ['Q','M','D','E'].forEach(k=>{ $('tab'+k).className=(w===k.toLowerCase())?'primary':''; });
+}
+function tick2(){ tick(); }
+function renderAll(){
+  renderPlay();
+  if(S.isAdmin){ renderMod(); renderQList(); renderDist(); renderDiff(); }
+}
+
+/* ---------- Ereignisse ---------- */
+buildIcons();
+$('adminLogin').onclick=signInAdmin;
+$('tabQ').onclick=()=>tab('q'); $('tabM').onclick=()=>tab('m'); $('tabD').onclick=()=>tab('d'); $('tabE').onclick=()=>tab('e');
+$('qNew').onclick=()=>openForm(null);
+$('qLoad').onclick=loadQuestionFile;
+$('fSave').onclick=saveForm;
+$('fCancel').onclick=()=>{ S.editing=null; $('qForm').hidden=true; };
+$('impGo').onclick=importJSON;
+$('bRelease').onclick=()=>doRelease().catch(fail);
+$('bReveal').onclick=()=>doReveal().catch(fail);
+$('bBoard').onclick=()=>doBoard().catch(fail);
+$('bBoardClose').onclick=()=>doBoardClose().catch(fail);
+$('bEnd').onclick=()=>doEnd().catch(fail);
+$('mSec').onchange=e=>db.ref('quiz/state/defaultSeconds').set(Number(e.target.value)||12).catch(fail);
+$('eExport').onclick=exportCSV;
+$('eReset').onclick=()=>doReset().catch(fail);
+$('rSave').onclick=saveReg;
+$('rFile').onchange=e=>pickFile(e.target.files[0]);
+setInterval(tick2,250);
+</script>
+</body>
+</html>

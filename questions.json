@@ -1,0 +1,621 @@
+[
+ {
+  "text": "Was ist eine Eigenmarke der Flaschenpost?",
+  "options": [
+   "Wir",
+   "machen",
+   "das",
+   "Klar"
+  ],
+  "correct": 4,
+  "category": "Flaschenpost",
+  "difficulty": "leicht",
+  "points": 1,
+  "seconds": 60,
+  "notiz": "sechzig Sekunden Zeit geben"
+ },
+ {
+  "text": "Welches Buch gehört nicht zu Philip Pullmans Romanreihe \"His Dark Materials\"?",
+  "options": [
+   "Der Goldene Kompass",
+   "Das magische Messer",
+   "Das Bernstein-Teleskop",
+   "Der Diamant-Sarg"
+  ],
+  "correct": 4,
+  "category": "Literatur",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Haithabu war ein wichtiges Handelszentrum der Wikinger. Wo fand man die Überreste dieser Siedlung?",
+  "options": [
+   "Gotland",
+   "Schleswig Holstein",
+   "Estland",
+   "Finnmark"
+  ],
+  "correct": 2,
+  "category": "Geschichte",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Was war bei Gründung der Bundesrepublik Deutschland 1949 kein Bundesland",
+  "options": [
+   "Saarland",
+   "Baden",
+   "Württemberg-Baden",
+   "Württemberg-Hohenzollern"
+  ],
+  "correct": 1,
+  "category": "Geschichte",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Welche Band kommt aus Schweden",
+  "options": [
+   "A-Ha",
+   "Lordi",
+   "Roxette",
+   "Pudis"
+  ],
+  "correct": 3,
+  "category": "Musik",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Welche dieser Städte gibt es nicht im DC Universum?",
+  "options": [
+   "Star City",
+   "Gotham City",
+   "Metropolis",
+   "New York"
+  ],
+  "correct": 4,
+  "category": "Literatur",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Wie weit ist die Erde von der Sonne entfernt?",
+  "options": [
+   "Eine astronomische Einheit",
+   "Ein Parsec",
+   "Ein Lichtjahr",
+   "65 Millionen Kilometer"
+  ],
+  "correct": 1,
+  "category": "Naturwissenschaft",
+  "difficulty": "schwer",
+  "points": 3,
+  "notiz": "Die Astronomische Einheit (abgekürzt AE, international au für englisch astronomical unit) ist ein Längenmaß in der Astronomie. Sie entspricht dem mittleren Abstand zwischen Erde und Sonne, der ca. 150 Millionen km beträgt."
+ },
+ {
+  "text": "Königin Máxima, Prinzessin der Niederlande, wurde in welchem Land geboren?",
+  "options": [
+   "Belgien",
+   "Niederlande",
+   "Argentinien",
+   "Chile"
+  ],
+  "correct": 3,
+  "category": "Gesellschaft",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Was ist keine Nordsee-Insel?",
+  "options": [
+   "Terschelling",
+   "Fehmarn",
+   "Föhr",
+   "Pellworm"
+  ],
+  "correct": 2,
+  "category": "Geographie",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Was ist das Tomatometer?",
+  "options": [
+   "Eine Bewertungsscala von Rotten Tomatoes",
+   "Eine Agranorm für Tomatenreife",
+   "Eine Küchenmaschine",
+   "Vertikal-Pflanzhilfe für Nachtschattengewächse"
+  ],
+  "correct": 1,
+  "category": "Film/Fernsehen",
+  "difficulty": "mittel",
+  "points": 2,
+  "notiz": "falsche Antworten checken"
+ },
+ {
+  "text": "Was verbindet die Jahre 1955, 1985 und 2015",
+  "options": [
+   "Bundestagswahlen",
+   "Monarchenwechsel in den Niederlanden",
+   "Zurück in die Zukunft Filme",
+   "Wichtige Verträge der Europäischen Union"
+  ],
+  "correct": 3,
+  "category": "Film/Fernsehen",
+  "difficulty": "mittel",
+  "points": 2,
+  "notiz": "alle Antworten checken"
+ },
+ {
+  "text": "Bei Rumble in the Jungle kämpfte Muhammad Ali 1974 in Afrika gegen welchen legendären Boxer?",
+  "options": [
+   "George Foreman",
+   "Cassius Marcellus Clay",
+   "Sugar Ray Robinson",
+   "Joe Louis"
+  ],
+  "correct": 1,
+  "category": "Sport",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Was kommt in Australien vor?",
+  "options": [
+   "Aligatoren",
+   "Bären",
+   "Berglöwen",
+   "Papageien"
+  ],
+  "correct": 4,
+  "category": "Natur",
+  "difficulty": "schwer",
+  "points": 3,
+  "notiz": "In Australien sind Krokodile heimisch nicht Aligatoren, die sind eher in Florida zu finden. Koalabären sind Beuteltiere und keine Bären"
+ },
+ {
+  "text": "Die Sprache Aurebesh gehört in welches Universum?",
+  "options": [
+   "Herr der Ringe",
+   "Star Wars",
+   "Harry Potter",
+   "Game of Thrones"
+  ],
+  "correct": 2,
+  "category": "Literatur",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Was bedeutet das finnische Wort Kalsarikännit",
+  "options": [
+   "Glück",
+   "In der Natur sein",
+   "sich zuhause in Unterhosen betrinken",
+   "NATO"
+  ],
+  "correct": 3,
+  "category": "Sprachen",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Die Juan-Fernández-Inseln vor der Küste Chiles sind eng mit welchem Klassiker verbunden?",
+  "options": [
+   "Der alte Mann und das Meer",
+   "Robinson Crusoe",
+   "Moby Dick",
+   "in 80 Tagen um die Welt"
+  ],
+  "correct": 2,
+  "category": "Literatur",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Worum ging es im sogenannten Manhattan-Project?",
+  "options": [
+   "Bau der ersten Atombombe",
+   "Bau der U-Bahn in New York",
+   "Codename Windows 95",
+   "erste Boyband in den 70er Jahren"
+  ],
+  "correct": 1,
+  "category": "Geschichte",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Willy, Brian, Lynn und Kate und Lucky gehören zu welcher TV-Familie?",
+  "options": [
+   "Full House",
+   "Bill-Cosby-Show",
+   "Alle unter einem Dach",
+   "Alf"
+  ],
+  "correct": 4,
+  "category": "Film/Fernsehen",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Wie heißt Narutos Heimatdorf?",
+  "options": [
+   "Kumogakure",
+   "Iwagakure",
+   "Sunagakure",
+   "Konohagakure"
+  ],
+  "correct": 4,
+  "category": "Film/Fernsehen",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Welcher Supermarkt erlangte dank einer Spiegel-Reportage anfang der 2000er Jahre nationale Berühmtheit.",
+  "options": [
+   "Aldi in Köln-Kalk",
+   "Penny auf der Reeperbahn",
+   "Rewe am Ku'damm",
+   "Netto an der Kö"
+  ],
+  "correct": 2,
+  "category": "Film/Fernsehen",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Wonach frage ich mit Wer oder Was?",
+  "options": [
+   "Nominativ",
+   "Genitiv",
+   "Dativ",
+   "Akkusativ"
+  ],
+  "correct": 1,
+  "category": "Sprachen",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Die Briefe von Paulus an die Korinther gehören zu den häufigsten Bibelzitaten. Wer waren die Korinther?",
+  "options": [
+   "Römische Beamte",
+   "Einwohner der griechischen Stadt Korinth.",
+   "Siedler am Limes",
+   "Religionsgelehrte in Jerusalem"
+  ],
+  "correct": 2,
+  "category": "Religion",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Wie heißt die parteinahe Stiftung der SPD?",
+  "options": [
+   "Hans-Seidl-Stiftung",
+   "Friedrich-Naumann Stiftung",
+   "Friedrich-Ebert-Stiftung",
+   "Bertelsmann-Stiftung"
+  ],
+  "correct": 3,
+  "category": "Politik",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Die Hip-Hopper Run-DMC stürmten in den 80ern die Charts mit dem Remix von \"Walk this way\" welcher Band?",
+  "options": [
+   "Bon Jovi",
+   "Europe",
+   "Aerosmith",
+   "Grateful Dead"
+  ],
+  "correct": 3,
+  "category": "Musik",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Welche Fahne besteht NICHT ausschließlich aus den Farben Rot und Weiß?",
+  "options": [
+   "Georgien",
+   "Monaco",
+   "Schweiz",
+   "Estland"
+  ],
+  "correct": 4,
+  "category": "Gesellschaft",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Wo fanden die olympischen Sommerspiele 2020 statt?",
+  "options": [
+   "Tokio",
+   "Rio de Janeiro",
+   "Paris",
+   "London"
+  ],
+  "correct": 1,
+  "category": "Sport",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Was liegt zwischen Grönland und Kanada?",
+  "options": [
+   "Beagle-Bay",
+   "Labrador-Sea",
+   "Corgie-Ocean",
+   "Shepperd-Sea"
+  ],
+  "correct": 2,
+  "category": "Geographie",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Welche Gegend war bis 1918 bekannt unter dem Namen Deutsch-Südwest?",
+  "options": [
+   "Tansania",
+   "Elsaß-Lothringen",
+   "Namibia",
+   "Argentinien"
+  ],
+  "correct": 3,
+  "category": "Geschichte",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Welcher Teil des Auges gibt diesem die Färbung?",
+  "options": [
+   "Iris",
+   "Pupille",
+   "Linse",
+   "Ziliarkörper"
+  ],
+  "correct": 1,
+  "category": "Medizin",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Wofür steht das Elementsymbol N im Periodensystem",
+  "options": [
+   "Natrium",
+   "Niob",
+   "Stickstoff",
+   "Zinn"
+  ],
+  "correct": 3,
+  "category": "Naturwissenschaft",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Deutschland wurde bereits vier Mal Fußball-Weltmeister (der Herren). Wie oft wurden die Herren Vize-Weltmeister?",
+  "options": [
+   "ein Mal",
+   "zwei Mal",
+   "drei Mal",
+   "vier Mal"
+  ],
+  "correct": 4,
+  "category": "Sport",
+  "difficulty": "schwer",
+  "points": 3,
+  "notiz": "1966,1982,1986,2002"
+ },
+ {
+  "text": "Welches Artefakt wurde 1999 bei Nebra in Sachsen-Anhalt gefunden?",
+  "options": [
+   "Ulfbert-Schwert",
+   "Himmelsscheibe",
+   "antiker Taschenrechner",
+   "Zepter von Karl V."
+  ],
+  "correct": 2,
+  "category": "Geschichte",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Sing das Kinderlied mit! Was müssen das für Bäume sein…",
+  "options": [
+   "wo die Affen feiern",
+   "die Vögel singen",
+   "wo die großen Elefanten spazieren gehen",
+   "Kühe sich verstecken"
+  ],
+  "correct": 3,
+  "category": "Musik",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Mattis und Lovis waren die Eltern welcher Heldin von Astrid Lindgren",
+  "options": [
+   "Ronja Räubertochter",
+   "Lotta",
+   "Pipi Langstrumpf",
+   "Madita"
+  ],
+  "correct": 1,
+  "category": "Literatur",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Welches Gebirge zieht sich durch den Osten der USA",
+  "options": [
+   "Rocky Mountains",
+   "Great Plains",
+   "American Alps",
+   "Appalachian Mountains"
+  ],
+  "correct": 4,
+  "category": "Geographie",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Am Berg Ararat soll Noah mit seiner Arche an Land gestoßen sein. Welche Stadt liegt heute am Fuß dieses Berges.",
+  "options": [
+   "Ankara",
+   "Teheran",
+   "Jerewan",
+   "Bagdad"
+  ],
+  "correct": 3,
+  "category": "Religion",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Von welchem ursprünglichen Gegenstand leitet sich das Wort Sabotage ab?",
+  "options": [
+   "Sprengstoff",
+   "Holzschuhe",
+   "Knüppel",
+   "Brecheisen"
+  ],
+  "correct": 2,
+  "category": "Sprachen",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "„Hüte dich vor dem, der nur ein Buch besitzt.“ . Wem wird dieses Zitat zugeschrieben?",
+  "options": [
+   "Che Guevara",
+   "Willy Brandt",
+   "Mahatma Gandhi",
+   "Thomas von Aquin"
+  ],
+  "correct": 4,
+  "category": "Religion",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Ein Dorsch der nicht in der Ostsee lebt, wird bezeichnet als…",
+  "options": [
+   "Hering",
+   "Wolfsbarsch",
+   "Kabeljau",
+   "Makrele"
+  ],
+  "correct": 3,
+  "category": "Natur",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Wer gehört nicht zu den Kindern von Uwe Ochsenknecht?",
+  "options": [
+   "Eddy Rodriguez",
+   "Wilson Gonzalez",
+   "Jimi Blue",
+   "Rocco Stark"
+  ],
+  "correct": 1,
+  "category": "Gesellschaft",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Will ein US-Amerikaner von einem Doppelgänger erzählen benutzt er wahrscheinlich welches Wort?",
+  "options": [
+   "Clone",
+   "Doublebanger",
+   "Stuntman",
+   "Doppelgänger"
+  ],
+  "correct": 4,
+  "category": "Sprachen",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Wie lautet das Motto der Europäischen Union?",
+  "options": [
+   "Friede, Freiheit, Solidarität",
+   "In Freiheit geeint",
+   "Zu Frieden und Demokratie geeint",
+   "In Vielfalt geeint"
+  ],
+  "correct": 4,
+  "category": "Politik",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "Zu welcher Familie gehören Davina Shakira, Robert, Shania Tyra und Carmen?",
+  "options": [
+   "Wollnys",
+   "Geissens",
+   "Ritters",
+   "Weißs"
+  ],
+  "correct": 2,
+  "category": "Gesellschaft",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Wann bekommen Babys in der Regel ihre ersten Milchzähne?",
+  "options": [
+   "4-5 Monate",
+   "6-8 Monate",
+   "9-10 Monate",
+   "nach dem 11 Monat"
+  ],
+  "correct": 2,
+  "category": "Medizin",
+  "difficulty": "schwer",
+  "points": 3
+ },
+ {
+  "text": "In welchem Land fand 1815 die Schlacht von Waterloo statt, bei der Napoleon vernichtend geschlagen wurde?",
+  "options": [
+   "Deutsches Reich",
+   "Königreich Belgien",
+   "Königreich der Niederlande",
+   "Preußen"
+  ],
+  "correct": 3,
+  "category": "Geschichte",
+  "difficulty": "schwer",
+  "points": 3,
+  "notiz": "Der Königreich Belgien wurde erst 1830 gegründet"
+ },
+ {
+  "text": "\"Mailand oder Madrid - Hauptsache Italien! \" Welcher Fußballer hat es gesagt?",
+  "options": [
+   "Andreas Möller",
+   "Andreas Brehme",
+   "Lothar Matthäus",
+   "Mario Basler"
+  ],
+  "correct": 1,
+  "category": "Sport",
+  "difficulty": "mittel",
+  "points": 2
+ },
+ {
+  "text": "Wer hat seine Zentrale auf dem Schrottplatz von Titus Jonas?",
+  "options": [
+   "Skinny Norris",
+   "die drei Fragezeichen",
+   "fünf Freunde",
+   "TKKG"
+  ],
+  "correct": 2,
+  "category": "Literatur",
+  "difficulty": "leicht",
+  "points": 1
+ }
+]
