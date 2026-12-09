@@ -35,7 +35,15 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 .opts button.no{opacity:.6}
 .qopt{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .qopt.ok{color:var(--ok);font-weight:700}
-.who{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.who{display:flex;gap:8px;align-items:center;padding:6px 8px;margin:2px 0;border-radius:8px;border-bottom:1px solid var(--line)}
+.who.ok{background:#15803d;color:#fff;border-color:#15803d}
+.who.bad{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.who.ok .muted,.who.bad .muted{color:#fff;opacity:.85}
+.nl{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.nl>div{min-width:34px;text-align:center;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
+.nl>div.done{background:var(--line);color:var(--ink)}
+.nl>div.cur{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.nl .lb{display:block;font-size:12px}
 .trophy{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .trophy .ic{font-size:22px;flex:none;width:34px;text-align:center}
 .mod{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start;margin-top:16px}
@@ -165,8 +173,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
       </div>
     </div>
     <div class="card" style="margin-top:16px">
-      <label>Standard-Antwortzeit (Sekunden)</label>
-      <input id="mSec" type="number" min="3" value="12">
+      <label>Antwortzeit (Sekunden)</label>
+      <div class="row" style="border:0">
+        <input id="mSec" type="number" min="3" value="12" style="max-width:120px">
+        <button id="mApply">Auf alle kommenden Fragen anwenden</button>
+      </div>
+      <p class="muted">Setzt die Zeit für alle Fragen, die noch nicht freigegeben sind. Einzelne Fragen lassen sich weiterhin im Fragen-Tab ändern.</p>
     </div>
   </div>
 
@@ -383,7 +395,7 @@ function renderView(box,uid,preview){
       if(!preview) S.optBtns.push(b);
       return b;
     })));
-    if(!preview&&mine) box.append(el('p',{class:'muted'},'Antwort gespeichert.'));
+    if(!preview&&mine) box.append(el('p',{class:'muted'},'Antwort gespeichert. Du kannst sie bis zum Ablauf der Zeit ändern.'));
     tick();
   } else if(ph==='reveal'&&q){
     const r=S.results[q.id];
@@ -412,18 +424,22 @@ function tick(){
   const r=remaining(q);
   const txt=r>0?Math.ceil(r/1000)+' s':'Zeit abgelaufen';
   document.querySelectorAll('[data-timer]').forEach(t=>{t.textContent=txt;});
-  const mine=(S.answers[S.uid]||{})[q.id];
-  S.optBtns.forEach(b=>{b.disabled=r<=0||!!mine;});
+  S.optBtns.forEach(b=>{b.disabled=r<=0;});
 }
 async function answer(idx){
   const q=curQ();
   if(!q||S.state.phase!=='question') return;
+  if(remaining(q)<=0) return;
+  // Antwort darf bis zum Ablauf der Zeit beliebig oft geändert werden
   const mine={...(S.answers[S.uid]||{})};
-  if(mine[q.id]||remaining(q)<=0) return;
+  const prev=mine[q.id];
   mine[q.id]={c:idx,t:nowS()};
   S.answers[S.uid]=mine; renderPlay();
   try{ await db.ref(`answers/${S.uid}/${q.id}`).set({c:idx,t:TS}); }
-  catch(e){ delete mine[q.id]; setStatus('Antwort nicht gespeichert (Zeit abgelaufen?).',true); renderPlay(); }
+  catch(e){
+    if(prev) mine[q.id]=prev; else delete mine[q.id];
+    setStatus('Antwort nicht gespeichert (Zeit abgelaufen?).',true); renderPlay();
+  }
 }
 
 /* ---------- Trophäen ---------- */
@@ -574,6 +590,7 @@ function renderMod(){
     $('mStats').textContent=`Antworten: ${m.length} von ${Object.keys(S.players).length} · ${dist}`;
   } else $('mStats').textContent='';
   renderCur(q,ph); renderNext(nx); renderWho(q,ph);
+  if(S.state.defaultSeconds&&document.activeElement!==$('mSec')) $('mSec').value=S.state.defaultSeconds;
   $('bRelease').disabled=!nx||!['lobby','reveal'].includes(ph);
   $('bReveal').disabled=ph!=='question';
   $('bBoard').disabled=ph!=='reveal';
@@ -610,21 +627,33 @@ function renderWho(q,ph){
     let status;
     if(!a) status=el('span',{class:'muted'},'noch nicht');
     else if(ph==='question') status=el('span',{},`${((a.t-q.releasedAt)/1000).toFixed(2)} s`);
-    else { const ok=a.c===src?.correct; status=el('span',{style:`color:${ok?'var(--ok)':'var(--bad)'};font-weight:700`},ok?'richtig':'falsch'); }
-    box.append(el('div',{class:'who'},avatar(p.icon,26),
+    else { const ok=a.c===src?.correct; status=el('span',{style:'font-weight:700'},ok?'richtig':'falsch'); }
+    const cls='who'+(ph==='reveal'&&a?(a.c===src?.correct?' ok':' bad'):'');
+    box.append(el('div',{class:cls},avatar(p.icon,26),
       el('span',{class:'grow'},p.name||'Unbekannt',el('small',{class:'muted'},p.realname?`  ${p.realname}`:'')),status));
   });
 }
+// Zahlenstrahl: Fragen 1..n, aktuelle Frage markiert, Leaderboards mit 🏆 markiert
 function renderHistory(){
   const box=$('mHist'); box.replaceChildren();
-  const entries=Object.values(S.history||{}).sort((a,b)=>a.at-b.at);
-  const lbs=entries.filter(e=>e.type==='leaderboard').map(e=>e.afterOrder);
+  const entries=Object.values(S.history||{});
+  const lbs=new Set(entries.filter(e=>e.type==='leaderboard').map(e=>e.afterOrder));
   const total=S.meta?.total||S.questions.length;
-  $('mPos').textContent=`Wir sind bei Frage ${reached()} von ${total}. Leaderboards wurden nach Frage ${lbs.length?lbs.join(', '):'noch keiner'} gezeigt.`;
-  entries.forEach(e=>{
-    if(e.type==='question') box.append(el('div',{class:'row'},el('b',{},'Frage '+e.order),el('span',{class:'grow'},e.text),el('small',{class:'muted'},e.cat||'')));
-    else box.append(el('div',{class:'row'},el('b',{},'Leaderboard'),el('span',{class:'grow'},`nach Frage ${e.afterOrder}: `+((e.top||[]).map((t,i)=>`${i+1}. ${t.name}`).join(' · ')||'–'))));
-  });
+  $('mPos').textContent=`Frage ${reached()} von ${total}`;
+  const strip=el('div',{class:'nl'});
+  for(let n=1;n<=total;n++){
+    const cls=n===reached()?'cur':(n<reached()?'done':'');
+    strip.append(el('div',{class:cls,title:`Frage ${n}`},el('span',{},n),lbs.has(n)?el('span',{class:'lb'},'🏆'):null));
+  }
+  box.append(strip);
+}
+async function applySeconds(){
+  const sec=Math.max(3,Number($('mSec').value)||12);
+  const up={'quiz/state/defaultSeconds':sec};
+  const upcoming=qsorted().filter(x=>x.order>reached());
+  upcoming.forEach(x=>{ up['questions/'+x.id+'/seconds']=sec; });
+  await db.ref().update(up);
+  setStatus(`Antwortzeit ${sec} s für ${upcoming.length} kommende Fragen gesetzt.`);
 }
 async function doRelease(){
   const nx=qsorted().find(x=>x.order>reached());
@@ -869,7 +898,7 @@ $('bReveal').onclick=()=>doReveal().catch(fail);
 $('bBoard').onclick=()=>doBoard().catch(fail);
 $('bBoardClose').onclick=()=>doBoardClose().catch(fail);
 $('bEnd').onclick=()=>doEnd().catch(fail);
-$('mSec').onchange=e=>db.ref('quiz/state/defaultSeconds').set(Number(e.target.value)||12).catch(fail);
+$('mApply').onclick=()=>applySeconds().catch(fail);
 $('eExport').onclick=exportCSV;
 $('eReset').onclick=()=>doReset().catch(fail);
 $('rSave').onclick=saveReg;
