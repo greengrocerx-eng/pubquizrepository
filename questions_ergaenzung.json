@@ -1,0 +1,110 @@
+[
+ {
+  "text": "Wer hat flaschenpost Ende 2020 übernommen?",
+  "options": [
+   "Edeka",
+   "Dr. Oetker",
+   "Rewe",
+   "Metro"
+  ],
+  "correct": 2,
+  "category": "Flaschenpost",
+  "difficulty": "mittel",
+  "points": 2,
+  "notiz": "Vertrag unterzeichnet am 30. Oktober 2020"
+ },
+ {
+  "text": "Mit welchem Lieferversprechen wirbt flaschenpost?",
+  "options": [
+   "30 Minuten",
+   "60 Minuten",
+   "120 Minuten",
+   "24 Stunden"
+  ],
+  "correct": 3,
+  "category": "Flaschenpost",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Wo hat die flaschenpost SE ihren Sitz?",
+  "options": [
+   "Bielefeld",
+   "Osnabrück",
+   "Gelsenkirchen",
+   "Münster"
+  ],
+  "correct": 4,
+  "category": "Flaschenpost",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "Welche Eigenmarke bietet flaschenpost seit 2026 im Onlineshop an?",
+  "options": [
+   "Kaufland-Marke K-Classic",
+   "Lidl-Marke Eigenart",
+   "Netto-Marke Lachgold",
+   "Penny-Marke Mein Bio"
+  ],
+  "correct": 1,
+  "category": "Flaschenpost",
+  "difficulty": "schwer",
+  "points": 3,
+  "notiz": "Die Marken stammen von Kaufland als langfristigem Lieferanten"
+ },
+ {
+  "text": "Welcher britische Schauspieler spielt Mr. Bean?",
+  "options": [
+   "Hugh Laurie",
+   "Rowan Atkinson",
+   "Stephen Fry",
+   "John Cleese"
+  ],
+  "correct": 2,
+  "category": "Comedy",
+  "difficulty": "leicht",
+  "points": 1
+ },
+ {
+  "text": "In welcher Sitcom ist der Coffeeshop Central Perk der Treffpunkt?",
+  "options": [
+   "Monk's Café",
+   "Cheers",
+   "Paddy's Pub",
+   "Central Perk"
+  ],
+  "correct": 4,
+  "category": "Comedy",
+  "difficulty": "leicht",
+  "points": 1,
+  "notiz": "Central Perk aus Friends"
+ },
+ {
+  "text": "Welche Comedytruppe schuf den Sketch vom toten Papagei?",
+  "options": [
+   "Little Britain",
+   "Monty Python",
+   "Mr. Bean",
+   "Die Goodies"
+  ],
+  "correct": 2,
+  "category": "Comedy",
+  "difficulty": "mittel",
+  "points": 2,
+  "notiz": "Sketch aus Monty Python's Flying Circus"
+ },
+ {
+  "text": "Mit welchem Buch über den Jakobsweg wurde Hape Kerkeling 2006 bekannt?",
+  "options": [
+   "Die Pilgerreise",
+   "Fünf Tage im Sattel",
+   "Ich bin dann mal weg",
+   "Auf den Spuren des Mondes"
+  ],
+  "correct": 3,
+  "category": "Comedy",
+  "difficulty": "mittel",
+  "points": 2
+ }
+]
