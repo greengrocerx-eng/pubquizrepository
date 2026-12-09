@@ -521,12 +521,14 @@ async function awardTrophies(){
     const idx=top.findIndex(r=>r.uid===S.uid);
     if(idx>=0) put('place'+(idx+1),['🥇','🥈','🥉'][idx],`Platz ${idx+1} im Leaderboard`);
   }
-  if(!Object.keys(add).length) return;
+  const keys=Object.keys(add);
+  if(!keys.length) return;
+  // Transaktion: eine Trophäe wird nur geschrieben, wenn sie noch nicht existiert (keine Doppelvergabe)
   try{
-    await db.ref('trophies/'+S.uid).update(add);
+    await Promise.all(keys.map(k=>db.ref(`trophies/${S.uid}/${k}`).transaction(cur=>cur||{icon:add[k].icon,label:add[k].label,at:nowS()})));
   } catch(e){
     // Bei Fehler wieder freigeben, damit der nächste Durchlauf es erneut versucht
-    Object.keys(add).forEach(k=>delete pend[k]);
+    keys.forEach(k=>delete pend[k]);
     throw e;
   }
 }
