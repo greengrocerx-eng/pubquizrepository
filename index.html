@@ -183,8 +183,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
   <div id="paneE" hidden>
     <div class="card">
       <h3>Ergebnisse exportieren</h3>
-      <p class="muted">CSV mit Name, Punkten, Zeit und jeder Antwort pro Frage. Lässt sich in Excel öffnen.</p>
-      <button class="primary" id="eExport">CSV herunterladen</button>
+      <p class="muted">Excel-Datei mit zwei Tabs: „Ergebnisse je Frage“ (jede Person und jede Antwort) und „Finales Leaderboard“ (Platz, Punkte, Zeit, Trophäen).</p>
+      <button class="primary" id="eExport">Excel herunterladen</button>
     </div>
     <div class="card">
       <h3>Sitzung zurücksetzen</h3>
@@ -208,6 +208,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;b
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script>
 const ICON_IMGS=['theoriginalsanta-128','reindeer-128','kalsarikannit_m-128','kalsarikannit_f-128','bear-128','pusa_hispida_saimensis-128','headbanger-128','perkele-128','girlpower-128','the_voice-128','a_trusted_friend-128','black_gold-128','christmasparty-128','crosscountryskiing-128','cupofcoffee-128','forest-128','four_seasons_of_bbq-128','handshake-128','icebreaker-128','iceman-128','out_of_office-128','peacemaker-128','sisu-128','stuck-128','superfood-128','unbreakable-128','woollysocks-128'].map(n=>'icons/'+n+'.png');
@@ -519,7 +520,14 @@ async function awardTrophies(){
     const idx=top.findIndex(r=>r.uid===S.uid);
     if(idx>=0) put('place'+(idx+1),['🥇','🥈','🥉'][idx],`Platz ${idx+1} im Leaderboard`);
   }
-  if(Object.keys(add).length) await db.ref('trophies/'+S.uid).update(add);
+  if(!Object.keys(add).length) return;
+  try{
+    await db.ref('trophies/'+S.uid).update(add);
+  } catch(e){
+    // Bei Fehler wieder freigeben, damit der nächste Durchlauf es erneut versucht
+    Object.keys(add).forEach(k=>delete pend[k]);
+    throw e;
+  }
 }
 
 /* ---------- Anmeldung ---------- */
@@ -749,6 +757,29 @@ function exportCSV(){
   document.body.append(a); a.click(); a.remove();
 }
 
+// Excel mit zwei Tabs: Ergebnisse je Frage und finales Leaderboard
+function exportXLSX(){
+  if(typeof XLSX==='undefined') return setStatus('Excel-Bibliothek konnte nicht geladen werden (Internetverbindung prüfen).',true);
+  const rs=Object.values(S.results).sort((a,b)=>a.order-b.order);
+  const board=computeBoard(-1).list;
+  const secs=t=>t?+(t/1000).toFixed(1):'';
+  const wb=XLSX.utils.book_new();
+  const rows1=[['Echtname','Gamertag','Anzeigename','Typ','Punkte','Zeit_s',...rs.map(r=>`F${r.order} ${r.text}`)]];
+  for(const row of board){
+    const p=S.players[row.uid]||{};
+    const per=rs.map(r=>{ const a=S.answers[row.uid]?.[r.id]; return a?`${LET[a.c]} (${a.c===r.correct?'richtig':'falsch'})`:'keine Antwort'; });
+    rows1.push([p.realname||'',p.gamertag||'',p.name||'Unbekannt',p.type||'',row.points,secs(row.time),...per]);
+  }
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows1),'Ergebnisse je Frage');
+  const rows2=[['Platz','Echtname','Gamertag','Anzeigename','Punkte','Zeit_s','Richtige Antworten','Trophäen']];
+  board.forEach((row,i)=>{
+    const p=S.players[row.uid]||{};
+    rows2.push([i+1,p.realname||'',p.gamertag||'',p.name||'Unbekannt',row.points,row.correct?secs(row.time):'',row.correct,trophyCount(row.uid)]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows2),'Finales Leaderboard');
+  XLSX.writeFile(wb,'quiz-ergebnisse.xlsx');
+}
+
 /* ---------- Fragen (Admin) ---------- */
 function renderDist(){
   const box=$('dist'); box.replaceChildren();
@@ -901,7 +932,7 @@ function tab(w){
 function renderAll(){
   renderPlay(); renderTrophies(); renderRegSum();
   if(S.isAdmin){ renderMod(); renderQList(); renderDist(); renderDiff(); renderLive(); }
-  awardTrophies().catch(()=>{});
+  awardTrophies().catch(fail);
 }
 
 /* ---------- Ereignisse ---------- */
@@ -920,7 +951,7 @@ $('bBoard').onclick=()=>doBoard().catch(fail);
 $('bBoardClose').onclick=()=>doBoardClose().catch(fail);
 $('bEnd').onclick=()=>doEnd().catch(fail);
 $('mApply').onclick=()=>applySeconds().catch(fail);
-$('eExport').onclick=exportCSV;
+$('eExport').onclick=exportXLSX;
 $('eReset').onclick=()=>doReset().catch(fail);
 $('rSave').onclick=saveReg;
 $('rFile').onchange=e=>pickFile(e.target.files[0]);
