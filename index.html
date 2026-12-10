@@ -46,6 +46,10 @@ label{display:block;font-size:14px;color:var(--mut);margin:6px 0 4px}
 .stack>*{min-width:0}
 #regSum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .who.ok small,.who.bad small{color:#fff;opacity:.9}
+.catChip{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;margin:4px 0}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+.qa>div{padding:4px 8px;border-radius:6px;border:1px solid var(--line);font-size:15px}
+.qa>div.cor{background:#15803d;border-color:#15803d;color:#fff;font-weight:800;font-size:16px}
 #side .who{min-width:0;overflow:hidden}
 #side .grow{min-width:0;overflow-wrap:anywhere}
 #side small{white-space:normal}
@@ -826,17 +830,43 @@ function renderDiff(){
   box.append(t);
   box.append(el('p',{class:'muted'},'Gesamt: '+DIFFS.map(k=>`${k} ${(tot[k]/L.length*100).toFixed(0)} %`).join(' · ')+(tot.ohne?` · ohne Angabe: ${tot.ohne}`:'')));
 }
+// Feste Farbe je Kategorie (aus dem Namen abgeleitet)
+function catStyle(name){
+  let h=0;
+  for(const ch of String(name)) h=(h*31+ch.charCodeAt(0))%360;
+  return {c:`hsl(${h},65%,38%)`,bg:`hsl(${h},75%,88%)`};
+}
+// Position per Auswahl setzen; Fragen vor und nach der aktuellen Freigabe bleiben getrennt
+async function setPos(q,newPos,sel){
+  const L=qsorted().filter(x=>x.id!==q.id);
+  const target=Math.min(Math.max(1,newPos),L.length+1);
+  if((q.order<=reached())!==(target<=reached())){
+    setStatus('Die Frage kann nicht über die bereits freigegebenen Fragen verschoben werden.',true);
+    sel.value=q.order; return;
+  }
+  L.splice(target-1,0,q);
+  const upd={};
+  L.forEach((x,i)=>{ if(x.order!==i+1) upd['questions/'+x.id+'/order']=i+1; });
+  if(Object.keys(upd).length) await db.ref().update(upd);
+}
 function renderQList(){
   const box=$('qlist'); box.replaceChildren();
   const cats=[...new Set([...DEFAULT_CATS,...S.questions.map(q=>q.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'de'));
   $('catList').replaceChildren(...cats.map(c=>el('option',{value:c})));
   if(!S.questions.length) box.append(el('p',{class:'muted'},'Noch keine Fragen. Lege eine neue Frage an, lade questions.json oder importiere eine Liste.'));
+  const N=S.questions.length;
   qsorted().forEach(q=>{
-    box.append(el('div',{class:'row'},
-      el('b',{},'#'+q.order),
-      el('div',{class:'grow'},el('div',{},q.text),
-        el('small',{class:'muted'},(q.category||'ohne Kategorie')+(q.notiz?' · Notiz: '+q.notiz:'')),
-        el('small',{class:'muted'},`richtig: ${LET[q.correct]}) ${q.options[q.correct]} · ${q.points??1} Pkt · ${q.seconds||'Std.'} s${q.order<=reached()?' · freigegeben':''}`)),
+    const cat=q.category||'ohne Kategorie', st=catStyle(cat);
+    const sel=el('select',{style:'width:auto',on:{change:e=>setPos(q,+e.target.value,e.target)}},
+      Array.from({length:N},(_,i)=>el('option',{value:i+1,selected:i+1===q.order},`Position ${i+1}`)));
+    box.append(el('div',{class:'row',style:`border-left:6px solid ${st.c};padding-left:10px`},
+      sel,
+      el('div',{class:'grow'},
+        el('div',{},el('b',{},q.text)),
+        el('span',{class:'catChip',style:`background:${st.bg};color:${st.c}`},cat),
+        q.notiz?el('small',{class:'muted'},' Notiz: '+q.notiz):null,
+        el('div',{class:'qa'},q.options.map((o,i)=>el('div',{class:i===q.correct?'cor':''},el('b',{},LET[i]+') '),o))),
+        el('small',{class:'muted'},`${q.points??1} Pkt · ${q.seconds||'Std.'} s${q.order<=reached()?' · freigegeben':''}`)),
       el('button',{on:{click:()=>openForm(q)}},'Bearbeiten'),
       el('button',{on:{click:()=>move(q,-1)}},'↑'),
       el('button',{on:{click:()=>move(q,1)}},'↓'),
